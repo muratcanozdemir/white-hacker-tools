@@ -297,11 +297,11 @@
             <span class="cmd-line">go env</span>
             <span class="cmd-line">go env GOPATH GOMODCACHE GOPROXY</span>
             <span class="cmd-line">go env -w GOPROXY=https://proxy.golang.org,direct</span>
-            <span class="cmd-line">go env -w GONOSUMCHECK=*.internal.example.com</span>
+            <span class="cmd-line">go env -w GOPRIVATE='*.internal.example.com'</span>
             <span class="cmd-line">go env -w GOFLAGS=-mod=vendor</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Inspect and persistently set Go environment variables. <code>-w</code> writes to <code>$GOENV</code> (user-level), avoiding shell profile pollution. Use <code>GONOSUMCHECK</code> for private modules that bypass the checksum DB.</td>
+          <td class="usecase">Inspect and persistently set Go environment variables. <code>-w</code> writes to <code>$GOENV</code> (user-level), avoiding shell profile pollution. Use <code>GOPRIVATE</code> for private modules so they skip the proxy and checksum DB.</td>
         </tr>
 
         <tr data-cat="build">
@@ -358,10 +358,10 @@
             <span class="cmd-line">go tool cover -func=coverage.out | tail -1</span>
             <span class="cmd-line">go tool cover -func=coverage.out | grep -v "100.0%"</span>
             <span class="cmd-line">go tool cover -html=coverage.out -o coverage.html</span>
-            <span class="cmd-line">go tool cover -func=coverage.out | awk '$3 < 80.0 {print}'</span>
+            <span class="cmd-line">go tool cover -func=coverage.out | awk '$3+0 < 80'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Coverage analysis without third-party tools. <code>-func</code> gives per-function percentages; pipe through <code>awk</code> to surface under-covered packages. <code>-html</code> produces an annotated source browser.</td>
+          <td class="usecase">Coverage analysis without third-party tools. <code>-func</code> gives per-function percentages; pipe through <code>awk</code> to surface under-covered functions. <code>-html</code> produces an annotated source browser.</td>
         </tr>
 
         <tr data-cat="test">
@@ -373,7 +373,7 @@
             <span class="cmd-line comment"># make your change, then:</span>
             <span class="cmd-line">go test -bench=. -count=10 ./... > new.txt</span>
             <span class="cmd-line">benchstat old.txt new.txt</span>
-            <span class="cmd-line">benchstat -filter .name=/BenchmarkParse old.txt new.txt</span>
+            <span class="cmd-line">benchstat -filter '.name:Parse' old.txt new.txt</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Statistical comparison of benchmark runs: reports mean, variance, and whether the delta is significant. <code>-count=10</code> minimum for reliable results; benchstat rejects noise. From <code>golang.org/x/perf</code>: Go team maintained.</td>
@@ -401,7 +401,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">go test -trace=trace.out ./pkg/mypackage/</span>
             <span class="cmd-line">go tool trace trace.out</span>
-            <span class="cmd-line">curl -s http://localhost:6060/debug/pprof/trace?seconds=5 > trace.out</span>
+            <span class="cmd-line">curl -s 'http://localhost:6060/debug/pprof/trace?seconds=5' > trace.out</span>
             <span class="cmd-line">go tool trace trace.out</span>
             <span class="cmd-line comment"># in source, for fine-grained spans:</span>
             <span class="cmd-line comment">// import "runtime/trace"</span>
@@ -450,7 +450,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">go vet ./...</span>
             <span class="cmd-line">go vet -composites=false ./...</span>
-            <span class="cmd-line">go vet -printf=true -shadow=true ./...</span>
+            <span class="cmd-line">go vet -vettool=$(which shadow) ./...</span>
             <span class="cmd-line comment"># run all available analysers:</span>
             <span class="cmd-line">go tool vet help</span>
             <span class="cmd-line">go vet -json ./... 2>&amp;1 | jq .</span>
@@ -470,7 +470,7 @@
             <span class="cmd-line">test -z "$(gofumpt -l .)"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Stricter superset of <code>gofmt</code>: enforces extra blank line rules and grouping conventions that gofmt doesn't. Fully deterministic. Use instead of gofmt, not alongside it. Include in golangci-lint via <code>enable: [gofumpt]</code>.</td>
+          <td class="usecase">Stricter superset of <code>gofmt</code>: enforces extra blank line rules and grouping conventions that gofmt doesn't. Fully deterministic. Use instead of gofmt, not alongside it. Include in golangci-lint via <code>formatters.enable: [gofumpt]</code>.</td>
         </tr>
 
         <tr data-cat="lint">
@@ -479,10 +479,10 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">golangci-lint run</span>
             <span class="cmd-line">golangci-lint run --fix</span>
-            <span class="cmd-line">golangci-lint run --out-format github-actions ./...</span>
+            <span class="cmd-line">golangci-lint run --output.text.path=stdout ./...</span>
             <span class="cmd-line">golangci-lint run --new-from-rev=HEAD~1</span>
             <span class="cmd-line">golangci-lint linters</span>
-            <span class="cmd-line">golangci-lint run --print-issued-lines=false --print-linter-name</span>
+            <span class="cmd-line">golangci-lint run --output.text.print-issued-lines=false</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Meta-linter: runs staticcheck, errcheck, gosec, gofumpt, and 50+ more in parallel. Configure via <code>.golangci.yml</code>. <code>--new-from-rev</code> only lints changed code: essential for adopting lint on legacy repos without a big-bang fix.</td>
@@ -539,7 +539,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">go install golang.org/x/vuln/cmd/govulncheck@latest</span>
             <span class="cmd-line">govulncheck ./...</span>
-            <span class="cmd-line">govulncheck -json ./... | jq '.findings[] | select(.trace != null)'</span>
+            <span class="cmd-line">govulncheck -json ./... | jq 'select(.finding != null) | .finding.osv'</span>
             <span class="cmd-line">govulncheck -mode=binary bin/app</span>
             <span class="cmd-line">govulncheck -C /path/to/module ./...</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>

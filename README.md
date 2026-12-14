@@ -29,7 +29,7 @@ Live at: `https://<you>.github.io/<repo>/`
 | `digitalocean.html` | DigitalOcean CLI — Production Surface | 24 | auth · droplets · kubernetes · storage · networking · databases · apps |
 | `linode.html` | Linode CLI — Production Surface | 22 | auth · linodes · kubernetes · storage · networking · databases |
 | `hetzner.html` | Hetzner CLI — Production Surface | 22 | auth · servers · networks · storage · load balancers · firewalls |
-| `vps-hardening.html` | VPS Hardening — Fresh to Secure | 23 | access · firewall · updates · brute-force · hardening · detection · verify |
+| `vps-hardening.html` | VPS Hardening — Fresh to Secure | 25 | access · firewall · updates · brute-force · hardening · detection · verify |
 | `kong.html` | Kong API Gateway | 22 | connect · services · routes · plugins · upstreams · deck · inspect |
 | `mulesoft.html` | MuleSoft — Production Surface | 20 | deploy · ci/cd · api manager · runtime · observability · governance |
 | `nginx.html` | Nginx as API Gateway | 20 | config · upstream · rate limiting · auth · tls/mtls · observability |

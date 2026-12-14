@@ -271,7 +271,7 @@
           <td class="phase"><span class="badge badge-psql">psql</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">psql -h localhost -U myuser -d mydb</span>
-            <span class="cmd-line">psql "postgresql://myuser:pass@localhost:5432/mydb"</span>
+            <span class="cmd-line">psql "postgresql://myuser@localhost:5432/mydb"</span>
             <span class="cmd-line">psql "postgresql://myuser@localhost/mydb?sslmode=require"</span>
             <span class="cmd-line comment"># avoid passwords in shell history. Use .pgpass:</span>
             <span class="cmd-line comment"># ~/.pgpass format: host:port:db:user:password</span>
@@ -279,7 +279,7 @@
             <span class="cmd-line comment"># or use PGPASSFILE / PGPASSWORD env vars in scripts</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Connection string URI is cleaner than individual flags in scripts. Never pass passwords via <code>-W</code> or shell history. Use <code>~/.pgpass</code> with strict permissions or <code>PGPASSWORD</code> env var scoped to the command. <code>sslmode=require</code> for any non-localhost connection.</td>
+          <td class="usecase">Connection string URI is cleaner than individual flags in scripts. Never put passwords in the command line or connection string (<code>-W</code> only forces a prompt). Use <code>~/.pgpass</code> with strict permissions or <code>PGPASSWORD</code> env var scoped to the command. <code>sslmode=require</code> for any non-localhost connection.</td>
         </tr>
 
         <tr data-cat="psql">
@@ -350,7 +350,7 @@
           <td class="tool-name">pg_basebackup</td>
           <td class="phase"><span class="badge badge-backup">backup</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">pg_basebackup -h localhost -U replicator -D /backup/base -Ft -z -P</span>
+            <span class="cmd-line">pg_basebackup -h localhost -U replicator -D /backup/base_tar -Ft -z -P</span>
             <span class="cmd-line">pg_basebackup -h localhost -U replicator -D /backup/base -Xs -P --checkpoint=fast</span>
             <span class="cmd-line">pg_basebackup -h localhost -U replicator -D /replica/data -R -P</span>
             <span class="cmd-line comment"># -R writes standby.signal + postgresql.auto.conf for streaming replication</span>
@@ -358,7 +358,7 @@
             <span class="cmd-line">pg_verifybackup /backup/base</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Physical base backup: faster to restore than <code>pg_dump</code> for large databases and required for PITR (point-in-time recovery). <code>-R</code> configures a new replica automatically. <code>pg_verifybackup</code> (PG13+) validates the backup manifest. Run it after every base backup, not just before a restore.</td>
+          <td class="usecase">Physical base backup: faster to restore than <code>pg_dump</code> for large databases and required for PITR (point-in-time recovery). <code>-R</code> configures a new replica automatically. <code>pg_verifybackup</code> (PG13+) validates a plain-format backup against its manifest; tar format needs PG18. Each backup needs an empty target directory. Run it after every base backup, not just before a restore.</td>
         </tr>
 
         <!-- PERFORMANCE -->
@@ -367,14 +367,14 @@
           <td class="phase"><span class="badge badge-perf">performance</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line sql"><code class="raw">EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) SELECT ...;</code></span>
-            <span class="cmd-line sql">EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT ... \gset</span>
-            <span class="cmd-line sql">EXPLAIN (ANALYZE, BUFFERS, GENERIC_PLAN) SELECT $1 FROM t WHERE id = $1;</span>
+            <span class="cmd-line sql">EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT ...;</span>
+            <span class="cmd-line sql">EXPLAIN (GENERIC_PLAN) SELECT * FROM t WHERE id = $1;</span>
             <span class="cmd-line comment"># wrap in a transaction and rollback to avoid side effects on writes:</span>
             <span class="cmd-line sql"><code class="raw">BEGIN; EXPLAIN ANALYZE INSERT INTO ...; ROLLBACK;</code></span>
             <span class="cmd-line comment"># paste JSON output into: explain.dalibo.com or depesz.com</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>BUFFERS</code> shows shared/local/temp buffer hits and reads: the difference between a plan hitting cache vs disk. <code>GENERIC_PLAN</code> (PG16+) shows the plan for a parameterised query before execution. Always wrap DML in a transaction and rollback when using ANALYZE to avoid committing test data.</td>
+          <td class="usecase"><code>BUFFERS</code> shows shared/local/temp buffer hits and reads: the difference between a plan hitting cache vs disk. <code>GENERIC_PLAN</code> (PG16+) shows the plan for a parameterised query without executing it (it cannot be combined with <code>ANALYZE</code>). Always wrap DML in a transaction and rollback when using ANALYZE to avoid committing test data.</td>
         </tr>
 
         <tr data-cat="perf">
@@ -382,6 +382,7 @@
           <td class="phase"><span class="badge badge-perf">performance</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line sql">CREATE EXTENSION IF NOT EXISTS pg_stat_statements;</span>
+            <span class="cmd-line comment"># also needs shared_preload_libraries = 'pg_stat_statements' and a restart</span>
             <span class="cmd-line sql">SELECT query, calls, mean_exec_time, total_exec_time, rows, shared_blks_hit, shared_blks_read
 FROM pg_stat_statements
 ORDER BY total_exec_time DESC
@@ -412,14 +413,14 @@ WHERE cardinality(pg_blocking_pids(blocked.pid)) > 0;</span>
             <span class="cmd-line sql">SELECT pg_terminate_backend(&lt;pid&gt;);</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">First two queries are the incident response pair: find long-running queries, then find lock chains. <code>pg_blocking_pids()</code> (PG9.6+) recursively resolves the full blocking chain. <code>pg_terminate_backend</code> kills a connection; <code>pg_cancel_backend</code> cancels just the current query. Prefer cancel over terminate on production.</td>
+          <td class="usecase">First two queries are the incident response pair: find long-running queries, then find lock chains. <code>pg_blocking_pids()</code> (PG9.6+) returns the direct blockers of a backend; follow them upward to find the head of the chain. <code>pg_terminate_backend</code> kills a connection; <code>pg_cancel_backend</code> cancels just the current query. Prefer cancel over terminate on production.</td>
         </tr>
 
         <tr data-cat="perf">
           <td class="tool-name">index analysis</td>
           <td class="phase"><span class="badge badge-perf">performance</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line sql">SELECT schemaname, tablename, indexname, idx_scan, idx_tup_read, idx_tup_fetch,
+            <span class="cmd-line sql">SELECT schemaname, relname, indexrelname, idx_scan, idx_tup_read, idx_tup_fetch,
   pg_size_pretty(pg_relation_size(indexrelid)) AS index_size
 FROM pg_stat_user_indexes
 ORDER BY idx_scan ASC
@@ -432,7 +433,7 @@ ORDER BY n_distinct;</span>
   pg_size_pretty(pg_indexes_size('events')) AS indexes;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Unused indexes (<code>idx_scan = 0</code>) waste write performance and storage: drop them. <code>correlation</code> near ±1 means a B-tree index on that column will be highly effective; near 0 means a sequential scan may be cheaper than an index scan. Run after <code>ANALYZE</code> to get current statistics.</td>
+          <td class="usecase">Unused indexes (<code>idx_scan = 0</code>) waste write performance and storage, but check replicas (they keep their own stats) and keep those backing primary key or unique constraints before dropping. <code>correlation</code> near ±1 means a B-tree index on that column will be highly effective; near 0 means a sequential scan may be cheaper than an index scan. Run after <code>ANALYZE</code> to get current statistics.</td>
         </tr>
 
         <tr data-cat="perf">
@@ -448,7 +449,7 @@ ORDER BY n_distinct;</span>
             <span class="cmd-line comment"># -P 5: print progress every 5 seconds</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Built-in TPC-B-like benchmarking. <code>-s 50</code> generates a dataset large enough to not fit in cache: scale factor should exceed <code>shared_buffers / 8MB</code> for realistic results. <code>-f custom.sql</code> runs your own workload. <code>--latency-limit</code> counts transactions exceeding the threshold as failures.</td>
+          <td class="usecase">Built-in TPC-B-like benchmarking. <code>-s 50</code> generates a dataset large enough to not fit in cache: each scale unit is about 15 MB, so pick a scale well beyond <code>shared_buffers</code> for disk-bound results. <code>-f custom.sql</code> runs your own workload. <code>--latency-limit</code> reports how many transactions exceeded the threshold.</td>
         </tr>
 
         <!-- MAINTENANCE -->
@@ -495,14 +496,14 @@ LIMIT 20;</span>
           <td class="tool-name">pg_activity</td>
           <td class="phase"><span class="badge badge-maint">maintenance</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">pip install pg_activity</span>
+            <span class="cmd-line">pip install "pg_activity[psycopg]"</span>
             <span class="cmd-line">pg_activity -U postgres -d mydb</span>
-            <span class="cmd-line">pg_activity -U postgres --no-color --output=csv</span>
+            <span class="cmd-line">pg_activity -U postgres --no-color --output=queries.csv</span>
             <span class="cmd-line comment"># interactive keys: C (cancel query), K (terminate), F (filters)</span>
             <span class="cmd-line comment"># shows: active queries, wait events, locks, I/O, CPU per query</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>htop</code> for PostgreSQL: real-time query activity, wait events, per-query CPU and I/O. Faster for incident triage than querying <code>pg_stat_activity</code> manually. <code>--output=csv</code> for scripted monitoring. No server-side component needed.</td>
+          <td class="usecase"><code>htop</code> for PostgreSQL: real-time query activity, wait events, per-query CPU and I/O. Faster for incident triage than querying <code>pg_stat_activity</code> manually. <code>--output=FILE</code> saves the queries it sees as CSV. No server-side component needed.</td>
         </tr>
 
         <!-- SECURITY -->
@@ -514,6 +515,7 @@ LIMIT 20;</span>
             <span class="cmd-line sql">GRANT CONNECT ON DATABASE mydb TO app_user;</span>
             <span class="cmd-line sql">GRANT USAGE ON SCHEMA public TO app_user;</span>
             <span class="cmd-line sql">GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;</span>
+            <span class="cmd-line sql">GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user;</span>
             <span class="cmd-line sql">ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_user;</span>
             <span class="cmd-line sql">REVOKE CREATE ON SCHEMA public FROM PUBLIC;</span>
             <span class="cmd-line sql">\du+</span>
@@ -569,7 +571,7 @@ WHERE ssl = false AND client_addr IS NOT NULL;</span>
   write_lag, flush_lag, replay_lag, sync_state
 FROM pg_stat_replication;</span>
             <span class="cmd-line sql">SELECT now() - pg_last_xact_replay_timestamp() AS replication_lag
-FROM pg_is_in_recovery();</span>
+WHERE pg_is_in_recovery();</span>
             <span class="cmd-line sql">SELECT pg_is_in_recovery();</span>
             <span class="cmd-line sql">SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS lag_bytes
 FROM pg_stat_replication;</span>
@@ -585,6 +587,7 @@ FROM pg_stat_replication;</span>
             <span class="cmd-line sql">SELECT checkpoint_write_time, checkpoint_sync_time, buffers_checkpoint, buffers_clean,
   buffers_backend, maxwritten_clean, buffers_alloc
 FROM pg_stat_bgwriter;</span>
+            <span class="cmd-line comment"># PG17+: checkpoint counters moved to pg_stat_checkpointer; buffers_backend is in pg_stat_io</span>
             <span class="cmd-line sql">SELECT pg_current_wal_lsn(), pg_walfile_name(pg_current_wal_lsn());</span>
             <span class="cmd-line sql">SELECT count(*) FROM pg_ls_waldir();</span>
             <span class="cmd-line sql"><code class="raw">CHECKPOINT;</code></span>

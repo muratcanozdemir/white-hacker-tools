@@ -255,15 +255,15 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">uv python install 3.12</span>
             <span class="cmd-line">uv init myproject && cd myproject</span>
-            <span class="cmd-line">uv add httpx pytest ruff</span>
-            <span class="cmd-line">uv add --dev pytest-cov mypy</span>
-            <span class="cmd-line">uv sync --frozen</span>
+            <span class="cmd-line">uv add httpx</span>
+            <span class="cmd-line">uv add --dev pytest pytest-cov ruff mypy</span>
+            <span class="cmd-line">uv sync --locked</span>
             <span class="cmd-line">uv run --frozen pytest -x</span>
             <span class="cmd-line">uv lock --upgrade-package httpx</span>
             <span class="cmd-line">uv tool install ruff</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Replaces pip, pip-tools, virtualenv, and pyenv in one binary. <code>--frozen</code> enforces the lockfile. Use in CI always. <code>uv tool install</code> installs CLI tools in isolated envs without polluting the project. Written in Rust; installs in &lt;1s.</td>
+          <td class="usecase">Replaces pip, pip-tools, virtualenv, and pyenv in one binary. <code>--locked</code> fails if the lockfile is stale: use it in CI. <code>--frozen</code> uses the lockfile without checking it. <code>uv tool install</code> installs CLI tools in isolated envs without polluting the project. Written in Rust; installs in &lt;1s.</td>
         </tr>
 
         <tr data-cat="env">
@@ -329,7 +329,7 @@
             <span class="cmd-line">pip-audit --ignore-vuln GHSA-xxxx-xxxx-xxxx</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">PyPA-maintained vulnerability scanner against the Python Packaging Advisory Database and OSV. <code>--fix</code> upgrades vulnerable packages in-place. Analogous to <code>govulncheck</code> for Python: only reports exploitable paths, not all transitive deps.</td>
+          <td class="usecase">PyPA-maintained vulnerability scanner against the Python Packaging Advisory Database and OSV. <code>--fix</code> upgrades vulnerable packages in-place. It reports every known-vulnerable version in the dependency set, reachable or not.</td>
         </tr>
 
         <!-- QUALITY -->
@@ -424,7 +424,7 @@
             <span class="cmd-line comment"># name = "myext"</span>
             <span class="cmd-line comment"># crate-type = ["cdylib"]</span>
             <span class="cmd-line comment"># [dependencies]</span>
-            <span class="cmd-line comment"># pyo3 = { version = "0.21", features = ["extension-module"] }</span>
+            <span class="cmd-line comment"># pyo3 = { version = "0.25", features = ["extension-module"] }</span>
             <span class="cmd-line comment"># src/lib.rs:</span>
             <span class="cmd-line comment"># #[pyfunction] fn sum_as_string(a: usize, b: usize) -> String { (a+b).to_string() }</span>
             <span class="cmd-line comment"># #[pymodule] fn myext(m: &Bound&lt;'_, PyModule&gt;) -> PyResult&lt;()&gt; { m.add_function(wrap_pyfunction!(sum_as_string, m)?)?; Ok(()) }</span>
@@ -465,7 +465,7 @@
             <span class="cmd-line">python -m zipfile -l dist/mypackage-0.1.0-py3-none-any.whl</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">PyPA's PEP 517 frontend: the correct way to build sdist and wheels. Runs in an isolated build env; never pollutes your dev env. Always build both sdist and wheel; sdist is required for PyPI and enables source installs on unsupported platforms.</td>
+          <td class="usecase">PyPA's PEP 517 frontend: the correct way to build sdist and wheels. Runs in an isolated build env; never pollutes your dev env. Always build both sdist and wheel; an sdist is not required by PyPI but enables source installs on unsupported platforms.</td>
         </tr>
 
         <tr data-cat="publish">
@@ -492,13 +492,13 @@
             <span class="cmd-line comment">- uses: astral-sh/setup-uv@v5</span>
             <span class="cmd-line comment">  with:</span>
             <span class="cmd-line comment">    enable-cache: true</span>
-            <span class="cmd-line comment">- run: uv sync --frozen --all-extras</span>
+            <span class="cmd-line comment">- run: uv sync --locked --all-extras</span>
             <span class="cmd-line comment">- run: uv run --frozen ruff check .</span>
             <span class="cmd-line comment">- run: uv run --frozen mypy src/ --strict</span>
             <span class="cmd-line comment">- run: uv run --frozen pytest -x --cov=src --cov-fail-under=80</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Full CI pipeline in ~30s. <code>enable-cache: true</code> caches the uv package cache across runs. <code>--frozen</code> everywhere ensures CI uses the committed lockfile exactly. No virtualenv activation needed: <code>uv run</code> resolves the env automatically.</td>
+          <td class="usecase">Full CI pipeline in ~30s. <code>enable-cache: true</code> caches the uv package cache across runs. <code>sync --locked</code> fails the build if <code>uv.lock</code> no longer matches <code>pyproject.toml</code>. No virtualenv activation needed: <code>uv run</code> resolves the env automatically.</td>
         </tr>
 
         <tr data-cat="ci">
@@ -511,8 +511,8 @@
             <span class="cmd-line comment">    command: build</span>
             <span class="cmd-line comment">    args: --release --strip --interpreter python3.12</span>
             <span class="cmd-line comment">    manylinux: auto</span>
-            <span class="cmd-line comment"># cross-compile for multiple targets:</span>
-            <span class="cmd-line comment">    target: x86_64,aarch64,armv7</span>
+            <span class="cmd-line comment"># one target per job; use a strategy matrix:</span>
+            <span class="cmd-line comment">    target: ${{ matrix.target }}   # x86_64, aarch64, armv7</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Official maturin GitHub Action handles manylinux Docker setup, cross-compilation toolchains, and Rust caching automatically. <code>manylinux: auto</code> picks the right manylinux image for broad Linux compatibility. Upload resulting wheels as artifacts, then publish with twine.</td>

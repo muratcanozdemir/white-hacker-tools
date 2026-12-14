@@ -324,10 +324,10 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">kubectl debug -it &lt;pod&gt; --image=nicolaka/netshoot --copy-to=debug-pod</span>
             <span class="cmd-line">kubectl debug -it &lt;pod&gt; --image=busybox --target=&lt;container&gt;</span>
-            <span class="cmd-line">kubectl debug node/&lt;node&gt; -it --image=ubuntu</span>
+            <span class="cmd-line">kubectl debug node/&lt;node&gt; -it --image=ubuntu --profile=sysadmin</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Ephemeral debug containers for distroless or scratch images that have no shell. Node-level debug gets a privileged pod on a specific node.</td>
+          <td class="usecase">Ephemeral debug containers for distroless or scratch images that have no shell. Node debug runs a pod in the node's host namespaces with its filesystem at <code class="raw">/host</code>; it is privileged only with <code class="raw">--profile=sysadmin</code>.</td>
         </tr>
 
         <tr data-cat="inspect">
@@ -373,7 +373,7 @@
           <td class="tool-name">DNS debugging</td>
           <td class="phase"><span class="badge badge-network">network</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line"><code class="raw">kubectl run dnstest --rm -it --image=busybox -- nslookup kubernetes</code></span>
+            <span class="cmd-line"><code class="raw">kubectl run dnstest --rm -it --image=busybox:1.36 -- nslookup kubernetes.default</code></span>
             <span class="cmd-line"><code class="raw">kubectl run dnstest --rm -it --image=busybox -- nslookup &lt;svc&gt;.&lt;ns&gt;.svc.cluster.local</code></span>
             <span class="cmd-line">kubectl get configmap coredns -n kube-system -o yaml</span>
             <span class="cmd-line">kubectl logs -n kube-system -l k8s-app=kube-dns</span>
@@ -388,7 +388,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">kubectl get networkpolicies -A -o yaml</span>
             <span class="cmd-line">kubectl describe networkpolicy &lt;name&gt; -n &lt;ns&gt;</span>
-            <span class="cmd-line">nptest --pod &lt;pod&gt; --namespace &lt;ns&gt;</span>
+            <span class="cmd-line">kubectl exec &lt;pod&gt; -n &lt;ns&gt; -- nc -zv -w 3 &lt;svc&gt; &lt;port&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Verify ingress/egress rules, identify overly permissive or blocking policies. Run after unexpected connection refused errors.</td>
@@ -401,9 +401,9 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">trivy image &lt;image&gt;:&lt;tag&gt;</span>
             <span class="cmd-line">trivy image --severity CRITICAL,HIGH &lt;image&gt;</span>
-            <span class="cmd-line">trivy k8s --report summary cluster</span>
-            <span class="cmd-line">trivy k8s --report all -n &lt;ns&gt;</span>
-            <span class="cmd-line">trivy fs --security-checks vuln,config .</span>
+            <span class="cmd-line">trivy k8s --report summary</span>
+            <span class="cmd-line">trivy k8s --report all --include-namespaces &lt;ns&gt;</span>
+            <span class="cmd-line">trivy fs --scanners vuln,misconfig .</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Image CVE scanning + K8s cluster misconfiguration audit in one tool. The <code>k8s</code> subcommand hits the live cluster via kubeconfig.</td>
@@ -429,7 +429,7 @@
             <span class="cmd-line">kubescape scan framework nsa</span>
             <span class="cmd-line">kubescape scan framework mitre</span>
             <span class="cmd-line">kubescape scan --severity-threshold high</span>
-            <span class="cmd-line">kubescape scan -n &lt;ns&gt; --format json | jq .</span>
+            <span class="cmd-line">kubescape scan --include-namespaces &lt;ns&gt; --format json | jq .</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Multi-framework security posture scanner (NSA, MITRE, CIS). Runs against live cluster or local manifests.</td>

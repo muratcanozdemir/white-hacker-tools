@@ -309,14 +309,14 @@
           <td class="tool-name">terragrunt</td>
           <td class="phase"><span class="badge badge-plan">plan</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">terragrunt run-all plan</span>
-            <span class="cmd-line">terragrunt run-all apply --terragrunt-non-interactive</span>
-            <span class="cmd-line">terragrunt run-all destroy --terragrunt-non-interactive</span>
-            <span class="cmd-line">terragrunt plan --terragrunt-log-level debug</span>
-            <span class="cmd-line">terragrunt validate-inputs</span>
+            <span class="cmd-line">terragrunt run --all plan</span>
+            <span class="cmd-line">terragrunt run --all apply --non-interactive</span>
+            <span class="cmd-line">terragrunt run --all destroy --non-interactive</span>
+            <span class="cmd-line">terragrunt plan --log-level debug</span>
+            <span class="cmd-line">terragrunt hcl validate --inputs</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">DRY wrapper for multi-account/multi-region stacks. <code>run-all</code> handles dependency ordering across modules. <code>validate-inputs</code> catches missing vars early.</td>
+          <td class="usecase">DRY wrapper for multi-account/multi-region stacks. <code>run --all</code> handles dependency ordering across modules. <code>hcl validate --inputs</code> catches missing vars early.</td>
         </tr>
 
         <tr data-cat="plan">
@@ -414,12 +414,12 @@
           <td class="phase"><span class="badge badge-state">state</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">terraform import aws_s3_bucket.main my-bucket-name</span>
-            <span class="cmd-line">terraform import 'aws_security_group_rule.ingress[0]' sg-id_tcp_8080_8080_0.0.0.0/0</span>
-            <span class="cmd-line">terraform apply -refresh-only</span>
-            <span class="cmd-line">terraform apply -refresh-only -target=aws_instance.web</span>
+            <span class="cmd-line">terraform import 'aws_security_group_rule.ingress[0]' sg-id_ingress_tcp_8080_8080_0.0.0.0/0</span>
+            <span class="cmd-line">terraform plan -refresh-only</span>
+            <span class="cmd-line">terraform plan -refresh-only -target=aws_instance.web</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Import existing cloud resources into state without recreating them. <code>-refresh-only</code> syncs state to real-world without making changes: safe drift detection.</td>
+          <td class="usecase">Import existing cloud resources into state without recreating them. <code>plan -refresh-only</code> shows drift without touching anything; <code>apply -refresh-only</code> then writes it into state (infrastructure is not changed).</td>
         </tr>
 
         <tr data-cat="state">

@@ -340,7 +340,7 @@
             <span class="cmd-line">sinfo --Node --long</span>
             <span class="cmd-line">sinfo -t idle</span>
             <span class="cmd-line">sinfo -t down,drain</span>
-            <span class="cmd-line">sinfo -o "%n %C" | awk -F'/' '{print $1, ($2-$1)" free"}'</span>
+            <span class="cmd-line">sinfo -N -o "%n %C" | awk -F'[ /]' '{print $1, $3" idle CPUs"}'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Cluster state: partition availability, node states, CPU/memory/GPU capacity. <code>%C</code> gives allocated/idle/other/total CPUs per node. <code>-t down,drain</code> surfaces unhealthy nodes. The awk one-liner computes free CPUs per node from the A/I/O/T string.</td>
@@ -397,7 +397,7 @@
           <td class="tool-name">node-level debug</td>
           <td class="phase"><span class="badge badge-debug">debug</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">srun --pty --jobid=&lt;jobid&gt; bash</span>
+            <span class="cmd-line">srun --pty --overlap --jobid=&lt;jobid&gt; bash</span>
             <span class="cmd-line">ssh &lt;nodename&gt;</span>
             <span class="cmd-line comment"># once on node:</span>
             <span class="cmd-line">top -u $USER</span>
@@ -405,6 +405,8 @@
             <span class="cmd-line">cat /proc/&lt;pid&gt;/status | grep VmRSS</span>
             <span class="cmd-line">ls /sys/fs/cgroup/memory/slurm/uid_*/job_&lt;jobid&gt;/memory.usage_in_bytes</span>
             <span class="cmd-line">cat /sys/fs/cgroup/memory/slurm/uid_*/job_&lt;jobid&gt;/memory.max_usage_in_bytes</span>
+            <span class="cmd-line comment"># cgroup v2 nodes instead:</span>
+            <span class="cmd-line">cat /sys/fs/cgroup/system.slice/*slurmstepd.scope/job_&lt;jobid&gt;/memory.peak</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Live memory inspection on the compute node. cgroup memory files give real peak RSS for the job without waiting for <code>sacct</code>. Most clusters allow SSH to your own job's node. Check with <code>scontrol show job &lt;jobid&gt; | grep NodeList</code> first.</td>
@@ -454,7 +456,7 @@
             <span class="cmd-line">JID1=$(sbatch --parsable preprocess.sh)</span>
             <span class="cmd-line">JID2=$(sbatch --parsable --dependency=afterok:$JID1 train.sh)</span>
             <span class="cmd-line">JID3=$(sbatch --parsable --dependency=afterok:$JID2 evaluate.sh)</span>
-            <span class="cmd-line">sbatch --dependency=afterok:$JID2 --dependency=afterany:$JID3 report.sh</span>
+            <span class="cmd-line">sbatch --dependency=afterok:$JID2,afterany:$JID3 report.sh</span>
             <span class="cmd-line">sbatch --dependency=aftercorr:&lt;array_jobid&gt; downstream.sh</span>
             <span class="cmd-line">sbatch --dependency=singleton --job-name=mymodel job.sh</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>

@@ -263,7 +263,7 @@
             <span class="cmd-line comment"># recover from bad rebase: git reset --hard HEAD@{N}</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Squash WIP commits before merge, reword messages, drop debug commits. <code>--root</code> rewrites the entire history: needed when changing the first commit. <code>reflog</code> is the safety net; every operation is recoverable for 90 days by default.</td>
+          <td class="usecase">Squash WIP commits before merge, reword messages, drop debug commits. <code>--root</code> rewrites the entire history: needed when changing the first commit. <code>reflog</code> is the safety net; by default entries are kept 90 days, but only 30 for commits no longer reachable from any branch.</td>
         </tr>
 
         <tr data-cat="history">
@@ -364,15 +364,15 @@
           <td class="tool-name">gitleaks</td>
           <td class="phase"><span class="badge badge-security">security</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">gitleaks detect --source . -v</span>
-            <span class="cmd-line">gitleaks detect --source . --no-git</span>
-            <span class="cmd-line">gitleaks detect --source . --log-opts="HEAD~50..HEAD"</span>
-            <span class="cmd-line">gitleaks protect --staged</span>
-            <span class="cmd-line">gitleaks detect -f json -r report.json</span>
+            <span class="cmd-line">gitleaks git -v .</span>
+            <span class="cmd-line">gitleaks dir .</span>
+            <span class="cmd-line">gitleaks git --log-opts="HEAD~50..HEAD" .</span>
+            <span class="cmd-line">gitleaks git --pre-commit --staged .</span>
+            <span class="cmd-line">gitleaks git -f json -r report.json .</span>
             <span class="cmd-line comment"># .gitleaks.toml to allowlist false positives</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Scans git history for secrets: API keys, tokens, private keys. <code>protect --staged</code> runs as a pre-commit hook. <code>--log-opts</code> scopes to a commit range for PR checks. Faster and more accurate than trufflehog on clean repos; lower false-positive rate.</td>
+          <td class="usecase">Scans git history for secrets: API keys, tokens, private keys. <code>git --pre-commit --staged</code> runs as a pre-commit hook (these replace the deprecated <code>detect</code> and <code>protect</code>). <code>--log-opts</code> scopes to a commit range for PR checks. A leaked secret is compromised: rotate it, whether or not you also rewrite history.</td>
         </tr>
 
         <tr data-cat="security">
@@ -381,7 +381,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">trufflehog git file://. --only-verified</span>
             <span class="cmd-line">trufflehog git https://github.com/org/repo --only-verified</span>
-            <span class="cmd-line">trufflehog filesystem --path /path/to/dir</span>
+            <span class="cmd-line">trufflehog filesystem /path/to/dir</span>
             <span class="cmd-line">trufflehog s3 --bucket my-bucket --only-verified</span>
             <span class="cmd-line">trufflehog github --org myorg --only-verified</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -442,7 +442,6 @@
           <td class="phase"><span class="badge badge-large">large repos</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">git clone --filter=blob:none --sparse &lt;url&gt;</span>
-            <span class="cmd-line">git sparse-checkout init --cone</span>
             <span class="cmd-line">git sparse-checkout set src/myservice docs/</span>
             <span class="cmd-line">git sparse-checkout add infra/terraform/</span>
             <span class="cmd-line">git sparse-checkout list</span>
@@ -465,7 +464,7 @@
             <span class="cmd-line">GIT_LFS_SKIP_SMUDGE=1 git clone &lt;url&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Store large binaries (models, datasets, artifacts) outside the object store. <code>migrate import</code> retroactively moves existing blobs to LFS without rewriting commit SHAs. <code>GIT_LFS_SKIP_SMUDGE=1</code> clones without downloading LFS objects: useful in CI that doesn't need them.</td>
+          <td class="usecase">Store large binaries (models, datasets, artifacts) outside the object store. <code>migrate import</code> moves existing blobs to LFS by <strong>rewriting history</strong>: commit SHAs change, so coordinate and force-push. <code>GIT_LFS_SKIP_SMUDGE=1</code> clones without downloading LFS objects: useful in CI that doesn't need them.</td>
         </tr>
 
         <tr data-cat="large">
@@ -508,7 +507,7 @@
             <span class="cmd-line">gh run list --workflow=ci.yml --limit=10</span>
             <span class="cmd-line">gh run watch &lt;run-id&gt;</span>
             <span class="cmd-line">gh run rerun --failed &lt;run-id&gt;</span>
-            <span class="cmd-line">gh secret set MY_SECRET --body "$VALUE" --repo org/repo</span>
+            <span class="cmd-line">printf %s "$VALUE" | gh secret set MY_SECRET --repo org/repo</span>
             <span class="cmd-line">gh api repos/org/repo/actions/secrets | jq '.secrets[].name'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
