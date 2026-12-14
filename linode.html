@@ -209,7 +209,7 @@
             <span class="cmd-line">linode-cli configure --token $LINODE_TOKEN</span>
             <span class="cmd-line">LINODE_CLI_TOKEN=$TOKEN linode-cli linodes list</span>
             <span class="cmd-line">linode-cli profile view</span>
-            <span class="cmd-line">linode-cli profile token-create --label ci-token --expiry 2027-01-01T00:00:00</span>
+            <span class="cmd-line">linode-cli profile token-create --label ci-token --expiry 2027-06-30T00:00:00 --scopes linodes:read_only</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Single token per CLI config: no multi-account context switching like doctl. For multiple accounts, use <code>LINODE_CLI_TOKEN</code> env var scoped to the command. <code>token-create</code> generates a scoped token with an expiry. Prefer over using your personal token in CI. Tokens are managed under My Profile → API Tokens in the console.</td>
@@ -241,7 +241,7 @@
             <span class="cmd-line">linode-cli linodes rebuild &lt;id&gt; --image linode/ubuntu24.04 --root_pass "$PASS"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>resize</code> requires the Linode to be shut down first. It won't error immediately but will queue until the next shutdown. <code>rebuild</code> reinstalls the OS and wipes all data. Use only when you mean it. <code>allow_auto_disk_resize=true</code> expands the disk to fill the new plan's disk allocation automatically.</td>
+          <td class="usecase"><code>resize</code> powers the Linode off and migrates it: plan the downtime.  <code>rebuild</code> reinstalls the OS and wipes all data. Use only when you mean it. <code>allow_auto_disk_resize=true</code> expands the disk to fill the new plan's disk allocation automatically.</td>
         </tr>
 
         <tr data-cat="linode">
@@ -263,11 +263,11 @@
             <span class="cmd-line">linode-cli linodes backups-list &lt;id&gt;</span>
             <span class="cmd-line">linode-cli linodes snapshot &lt;id&gt; --label myapp-$(date +%Y%m%d)</span>
             <span class="cmd-line">linode-cli linodes backups-enable &lt;id&gt;</span>
-            <span class="cmd-line">linode-cli linodes backups-restore &lt;id&gt; --backup_id &lt;backup-id&gt; --linode_id &lt;target-id&gt; --overwrite true</span>
-            <span class="cmd-line">linode-cli images list --format id,label,type,size --json | jq '.[] | select(.type=="snapshot")'</span>
+            <span class="cmd-line">linode-cli linodes backup-restore &lt;id&gt; &lt;backup-id&gt; --linode_id &lt;target-id&gt; --overwrite true</span>
+            <span class="cmd-line">linode-cli images list --is_public false --format id,label,type,size</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Snapshots are stored as Images and count against your image storage quota (free up to 10GB per account). <code>backups-enable</code> enables the $2-5/month automated backup service: includes daily, weekly, and biweekly snapshots. Restore to a different Linode with <code>--linode_id</code> to test a restore without affecting production.</td>
+          <td class="usecase">Manual snapshots belong to the Backup service (see <code>backups-list</code>), not to Images; enable backups first. <code>backups-enable</code> enables the $2-5/month automated backup service: includes daily, weekly, and biweekly snapshots. Restore to a different Linode with <code>--linode_id</code> to test a restore without affecting production.</td>
         </tr>
 
         <tr data-cat="linode">
@@ -306,10 +306,10 @@
             <span class="cmd-line">linode-cli lke pool-update &lt;cluster-id&gt; &lt;pool-id&gt; --count 5</span>
             <span class="cmd-line">linode-cli lke pool-update &lt;cluster-id&gt; &lt;pool-id&gt; --autoscaler.enabled true --autoscaler.min 2 --autoscaler.max 10</span>
             <span class="cmd-line">linode-cli lke node-recycle &lt;cluster-id&gt; &lt;pool-id&gt; &lt;node-id&gt;</span>
-            <span class="cmd-line">linode-cli lke cluster-recycle &lt;cluster-id&gt;</span>
+            <span class="cmd-line">linode-cli lke cluster-nodes-recycle &lt;cluster-id&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>node-recycle</code> replaces a specific node: drains, deletes, and provisions a replacement. <code>cluster-recycle</code> rolls all nodes. Use after a Kubernetes minor upgrade to ensure nodes are running the new version. Autoscaler is configured per pool; enable with sensible min/max bounds to avoid surprise billing.</td>
+          <td class="usecase"><code>node-recycle</code> replaces a specific node: drains, deletes, and provisions a replacement. <code>cluster-nodes-recycle</code> rolls all nodes. Use after a Kubernetes minor upgrade to ensure nodes are running the new version. Autoscaler is configured per pool; enable with sensible min/max bounds to avoid surprise billing.</td>
         </tr>
 
         <!-- STORAGE -->
@@ -317,11 +317,11 @@
           <td class="tool-name">Object Storage</td>
           <td class="phase"><span class="badge badge-storage">storage</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">linode-cli obj mb s3://mybucket --cluster us-east-1</span>
+            <span class="cmd-line">linode-cli obj mb mybucket --cluster us-east-1</span>
             <span class="cmd-line">linode-cli obj ls</span>
-            <span class="cmd-line">linode-cli obj ls s3://mybucket</span>
-            <span class="cmd-line">linode-cli obj put ./file.tar.gz s3://mybucket/backups/</span>
-            <span class="cmd-line">linode-cli obj get s3://mybucket/backups/file.tar.gz ./file.tar.gz</span>
+            <span class="cmd-line">linode-cli obj ls mybucket</span>
+            <span class="cmd-line">linode-cli obj put ./file.tar.gz mybucket</span>
+            <span class="cmd-line">linode-cli obj get mybucket file.tar.gz ./file.tar.gz</span>
             <span class="cmd-line comment"># or use AWS CLI with Linode endpoint:</span>
             <span class="cmd-line">aws s3 ls s3://mybucket --endpoint-url https://us-east-1.linodeobjects.com</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -370,7 +370,7 @@
             <span class="cmd-line">linode-cli nodebalancers node-delete &lt;nb-id&gt; &lt;config-id&gt; &lt;node-id&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Node status in <code>nodes-list</code> shows UP/DOWN/unknown: the first check when traffic stops reaching backends. <code>check_path</code> in configs confirms what path the health check is probing. Adjusting <code>weight</code> enables weighted traffic splitting between nodes: zero-weight effectively drains a node without removing it.</td>
+          <td class="usecase">Node status in <code>nodes-list</code> shows UP/DOWN/unknown: the first check when traffic stops reaching backends. <code>check_path</code> in configs confirms what path the health check is probing. Adjusting <code>weight</code> enables weighted traffic splitting between nodes: <code>--mode drain</code> drains a node without removing it.</td>
         </tr>
 
         <tr data-cat="network">
@@ -395,7 +395,7 @@
             <span class="cmd-line">linode-cli vpcs view &lt;id&gt;</span>
             <span class="cmd-line">linode-cli vpcs subnets-list &lt;vpc-id&gt; --format id,label,ipv4,linodes</span>
             <span class="cmd-line">linode-cli networking ips-list --format address,type,region,linode_id</span>
-            <span class="cmd-line">linode-cli networking ip-addresses-assign --region us-east --assignments '[{"address":"&lt;ip&gt;","linode_id":&lt;id&gt;}]'</span>
+            <span class="cmd-line">linode-cli networking ip-assign --region us-east --assignments '[{"address":"&lt;ip&gt;","linode_id":&lt;id&gt;}]'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Linode VPCs are region-scoped and relatively new. Check regional availability before designing around them. <code>ips-list</code> shows all IPs in the account including reserved IPs: unassigned reserved IPs are billed. Subnet <code>linodes</code> field shows which Linodes are attached to a subnet without querying each Linode individually.</td>
@@ -408,26 +408,26 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">linode-cli databases list --format id,label,engine,version,region,status,cluster_size</span>
             <span class="cmd-line">linode-cli databases postgresql-view &lt;id&gt;</span>
-            <span class="cmd-line">linode-cli databases postgresql-credentials-view &lt;id&gt; --text --no-header</span>
+            <span class="cmd-line">linode-cli databases postgresql-creds-view &lt;id&gt; --text --no-header</span>
             <span class="cmd-line">linode-cli databases postgresql-patch &lt;id&gt;</span>
             <span class="cmd-line">linode-cli databases postgresql-backups-list &lt;id&gt; --format id,created,type</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>credentials-view</code> returns host, port, username, and password. Treat this output as sensitive and pipe directly to a secrets store rather than printing to a shared terminal. <code>postgresql-patch</code> applies the latest minor version patch to the cluster: triggers a rolling restart. Check <code>backups-list</code> before patching to confirm a recent backup exists.</td>
+          <td class="usecase"><code>creds-view</code> returns the username and password. Treat this output as sensitive and pipe directly to a secrets store rather than printing to a shared terminal. <code>postgresql-patch</code> applies the latest minor version patch to the cluster: triggers a rolling restart. Check <code>backups-list</code> before patching to confirm a recent backup exists.</td>
         </tr>
 
         <tr data-cat="db">
           <td class="tool-name">DB access controls</td>
           <td class="phase"><span class="badge badge-db">databases</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">linode-cli databases postgresql-access-controls-list &lt;id&gt;</span>
-            <span class="cmd-line">linode-cli databases postgresql-access-controls-update &lt;id&gt; --allow_list '["10.0.0.1/32","192.168.1.0/24"]'</span>
+            <span class="cmd-line">linode-cli databases postgresql-view &lt;id&gt; --format allow_list</span>
+            <span class="cmd-line">linode-cli databases postgresql-update &lt;id&gt; --allow_list '["10.0.0.1/32","192.168.1.0/24"]'</span>
             <span class="cmd-line comment"># replaces the entire allow list: build the full JSON array</span>
             <span class="cmd-line comment"># empty allow_list blocks all access: even from your app</span>
-            <span class="cmd-line">linode-cli databases mysql-access-controls-update &lt;id&gt; --allow_list '["10.0.0.0/8"]'</span>
+            <span class="cmd-line">linode-cli databases mysql-update &lt;id&gt; --allow_list '["10.0.0.0/8"]'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Linode managed databases use an IP allowlist model: no connection without an explicit CIDR entry. <code>access-controls-update</code> replaces the entire list atomically: build the complete JSON array including all existing entries before calling. An empty allowlist blocks all connections immediately, including your application servers.</td>
+          <td class="usecase">Linode managed databases use an IP allowlist model: no connection without an explicit CIDR entry. <code>postgresql-update --allow_list</code> replaces the entire list: build the complete JSON array including all existing entries before calling. An empty allowlist blocks all connections immediately, including your application servers.</td>
         </tr>
 
       </tbody>

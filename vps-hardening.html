@@ -292,7 +292,7 @@
       <p class="subtitle">From a blank Debian/Ubuntu VPS to a machine you'd trust running production workloads. Steps are ordered: work top to bottom, filter for reference.</p>
     </div>
     <div class="meta">
-      <strong>23</strong> steps<br>
+      <strong>25</strong> steps<br>
       <strong>7</strong> phases<br>
       Debian / Ubuntu, ordered
     </div>
@@ -311,7 +311,7 @@
 
   <div class="progress-bar">
     <div class="bar-track"><div class="bar-fill" id="bar"></div></div>
-    <div class="bar-label"><strong id="done-count">0</strong> / <span id="total-count">22</span> steps done</div>
+    <div class="bar-label"><strong id="done-count">0</strong> / <span id="total-count">25</span> steps done</div>
   </div>
 
   <div class="toolbar">
@@ -324,7 +324,7 @@
     <button class="f-btn" data-cat="harden">hardening</button>
     <button class="f-btn" data-cat="detect">detection</button>
     <button class="f-btn" data-cat="verify">verify</button>
-    <span class="count" id="count"><strong id="count-n">23</strong> steps shown</span>
+    <span class="count" id="count"><strong id="count-n">25</strong> steps shown</span>
   </div>
 
   <div class="table-wrap">
@@ -338,39 +338,37 @@
         <tr data-cat="access" data-step="1">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
           <td class="step-num">1</td>
+          <td class="step-name">Create the server with a verified host key</td>
+          <td class="phase-col"><span class="badge badge-access">access</span></td>
+          <td class="commands"><div class="cmd-block">
+            <span class="cmd-line comment"># on your machine. Download a pinned commit and READ it before running:</span>
+            <span class="cmd-line">curl -fsSL https://raw.githubusercontent.com/JoachimSchipper/ssh-init-vm/71c8a8b97bd4b8521220d062c81b681999ca6bdf/ssh-init-vm -o ssh-init-vm</span>
+            <span class="cmd-line">less ssh-init-vm &amp;&amp; chmod +x ssh-init-vm</span>
+            <span class="cmd-line comment"># it wraps your create command; %u becomes the generated cloud-config (Hetzner shown):</span>
+            <span class="cmd-line">./ssh-init-vm &lt;hostname&gt; hcloud server create --name &lt;hostname&gt; --image ubuntu-24.04 --type cx23 --ssh-key &lt;key-name&gt; --user-data-from-file %u</span>
+            <span class="cmd-line comment"># other providers: the create command must print "IPv4: &lt;ip&gt;" unless DNS already resolves</span>
+            <button class="copy-btn" onclick="copyAll(this)">copy</button>
+          </div></td>
+          <td class="usecase"><strong>Prevents MITM on the very first connection.</strong> Blindly answering "yes" to the fingerprint prompt (TOFU) leaves you open to a network attacker rerouting your traffic. Injecting a long-term key via cloud-init is worse: the private key stays readable from the metadata service at <code>http://169.254.169.254/</code>. <code>ssh-init-vm</code> injects a throwaway key, uses it to bootstrap, has the server generate real host keys, learns them through OpenSSH key rotation, then deletes the temporary one. It needs cloud-init and root SSH key login at the provider. No cloud-init: compare the fingerprint against the one shown in the provider web console (<code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>).</td>
+        </tr>
+
+        <tr data-cat="access" data-step="2">
+          <td class="check-col"><input type="checkbox" title="Mark done"></td>
+          <td class="step-num">2</td>
           <td class="step-name">Create non-root sudo user</td>
           <td class="phase-col"><span class="badge badge-access">access</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">adduser deploy</span>
             <span class="cmd-line">usermod -aG sudo deploy</span>
-            <span class="cmd-line">su - deploy</span>
-            <span class="cmd-line">sudo whoami</span>
-            <span class="cmd-line comment"># confirm sudo works before proceeding</span>
+            <span class="cmd-line comment"># if root already has your key (most providers), give deploy the same one:</span>
+            <span class="cmd-line">install -d -m 700 -o deploy -g deploy /home/deploy/.ssh</span>
+            <span class="cmd-line">install -m 600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/</span>
+            <span class="cmd-line comment"># then, from a NEW terminal on your machine:</span>
+            <span class="cmd-line comment"># ssh deploy@&lt;vps-ip&gt; sudo -v</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Never run applications as root. Create a named user now (before changing SSH config) so you have a working non-root login before you lock root out. Confirm sudo works in the same session before continuing.</td>
+          <td class="usecase">Never run applications as root. Create a named user now (before changing SSH config) so you have a working non-root login before you lock root out. Confirm login and sudo both work before continuing. If the provider emailed you a root password, change it with <code>passwd</code>.</td>
         </tr>
-        <tr data-cat="access" data-step="2">
-          <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">2</td>
-          <td class="step-name">Verify host key before first connection</td>
-          <td class="phase-col"><span class="badge badge-access">access</span></td>
-          <td class="commands"><div class="cmd-block">
-            <span class="cmd-line comment"># install ssh-init-vm (requires Python 3, OpenSSH client):</span>
-            <span class="cmd-line">curl -fsSL https://raw.githubusercontent.com/JoachimSchipper/ssh-init-vm/main/ssh-init-vm -o ssh-init-vm && chmod +x ssh-init-vm</span>
-            <span class="cmd-line comment"># at VPS provisioning: inject a temporary host key via cloud-init user-data:</span>
-            <span class="cmd-line">./ssh-init-vm generate-cloud-config > cloud-init.yaml</span>
-            <span class="cmd-line comment"># pass cloud-init.yaml as user-data when creating the server</span>
-            <span class="cmd-line comment"># once the server is up, bootstrap the trusted connection:</span>
-            <span class="cmd-line">./ssh-init-vm connect root@&lt;vps-ip&gt;</span>
-            <span class="cmd-line comment"># real host keys are now in ~/.ssh/known_hosts via OpenSSH key rotation</span>
-            <span class="cmd-line comment"># temp key material is deleted: metadata service leak is now harmless</span>
-            <button class="copy-btn" onclick="copyAll(this)">copy</button>
-          </div></td>
-          <td class="usecase"><strong>Prevents MITM on the very first connection.</strong> The default "yes to fingerprint" (TOFU) leaves you open to a network attacker rerouting your traffic. Injecting a long-term key via cloud-init is worse: the private key sits at <code>http://169.254.169.254/</code>, readable by any process on the VM and provider systems. <code>ssh-init-vm</code> injects a throwaway temporary key, uses it to bootstrap, retrieves the real host keys via OpenSSH key rotation, then discards the temp material. By the time you log in normally, the temp key is worthless even if an attacker reads it from the metadata service. Requires cloud-init support at the provider: Hetzner, DigitalOcean, Linode, AWS, GCP, Azure all support it.</td>
-        </tr>
-
-
 
         <tr data-cat="access" data-step="3">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
@@ -378,16 +376,16 @@
           <td class="step-name">Install your SSH public key</td>
           <td class="phase-col"><span class="badge badge-access">access</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line comment"># from your local machine:</span>
+            <span class="cmd-line comment"># from your local machine (no key yet? ssh-keygen -t ed25519):</span>
             <span class="cmd-line">ssh-copy-id -i ~/.ssh/id_ed25519.pub deploy@&lt;vps-ip&gt;</span>
-            <span class="cmd-line comment"># or manually on the server:</span>
-            <span class="cmd-line">mkdir -p ~/.ssh && chmod 700 ~/.ssh</span>
-            <span class="cmd-line">echo "ssh-ed25519 AAAA..." >> ~/.ssh/authorized_keys</span>
+            <span class="cmd-line comment"># or manually on the server, as deploy:</span>
+            <span class="cmd-line">mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh</span>
+            <span class="cmd-line">echo "ssh-ed25519 AAAA..." &gt;&gt; ~/.ssh/authorized_keys</span>
             <span class="cmd-line">chmod 600 ~/.ssh/authorized_keys</span>
             <span class="cmd-line comment"># test key login in a NEW terminal before proceeding</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Test key-based login in a new terminal before disabling password auth. If you lock yourself out here you still have root access and time to fix it. Use Ed25519: RSA 2048 is legacy, RSA 4096 is slower than Ed25519 with no meaningful security gain.</td>
+          <td class="usecase">Skip if you copied the key in the previous step. Test key-based login in a new terminal before disabling password auth. Use Ed25519: RSA 4096 is slower with no meaningful security gain.</td>
         </tr>
 
         <tr data-cat="access" data-step="4">
@@ -396,23 +394,22 @@
           <td class="step-name">Harden sshd_config</td>
           <td class="phase-col"><span class="badge badge-access">access</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak</span>
-            <span class="cmd-line">sudo nano /etc/ssh/sshd_config</span>
-            <span class="cmd-line file"># set these values:</span>
+            <span class="cmd-line">sudo nano /etc/ssh/sshd_config.d/00-hardening.conf</span>
             <span class="cmd-line file">PermitRootLogin no</span>
             <span class="cmd-line file">PasswordAuthentication no</span>
+            <span class="cmd-line file">KbdInteractiveAuthentication no</span>
             <span class="cmd-line file">PubkeyAuthentication yes</span>
-            <span class="cmd-line file">AuthorizedKeysFile .ssh/authorized_keys</span>
             <span class="cmd-line file">MaxAuthTries 3</span>
             <span class="cmd-line file">LoginGraceTime 20</span>
             <span class="cmd-line file">AllowUsers deploy</span>
             <span class="cmd-line file">X11Forwarding no</span>
             <span class="cmd-line file">AllowTcpForwarding no</span>
-            <span class="cmd-line">sudo sshd -t</span>
-            <span class="cmd-line">sudo systemctl reload sshd</span>
+            <span class="cmd-line">sudo sshd -t &amp;&amp; sudo systemctl reload ssh</span>
+            <span class="cmd-line comment"># check the EFFECTIVE values, not the file you edited:</span>
+            <span class="cmd-line">sudo sshd -T | grep -Ei 'permitrootlogin|passwordauth|kbdinteractive|allowusers'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>sshd -t</code> validates config before reloading. Never reload without it. Keep your existing session open while testing login in a new terminal. <code>AllowUsers</code> whitelist means even if an attacker creates another user, they can't SSH in. <code>AllowTcpForwarding no</code> prevents your server being used as a tunnel if a key is compromised.</td>
+          <td class="usecase">Use a drop-in, not <code>sshd_config</code>. Debian and Ubuntu include <code>sshd_config.d/</code> first and the first value wins, so a cloud image's <code>50-cloud-init.conf</code> can silently keep password login on whatever you write in the main file. <code>00-</code> sorts ahead of it. <code>sshd -T</code> proves what is in force. Keep your current session open while testing a new login. <code>AllowTcpForwarding no</code> stops the server being used as a tunnel (it also breaks IDE remote-SSH).</td>
         </tr>
 
         <tr data-cat="access" data-step="5">
@@ -421,18 +418,22 @@
           <td class="step-name">Change SSH port <span class="theatre">theatre</span></td>
           <td class="phase-col"><span class="badge badge-access">access</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line file"># /etc/ssh/sshd_config</span>
+            <span class="cmd-line file"># /etc/ssh/sshd_config.d/00-hardening.conf</span>
             <span class="cmd-line file">Port 2222</span>
-            <span class="cmd-line">sudo sshd -t && sudo systemctl reload sshd</span>
-            <span class="cmd-line comment"># update firewall before closing session (step 5)</span>
-            <span class="cmd-line comment"># add to ~/.ssh/config on client:</span>
+            <span class="cmd-line comment"># if UFW is already on, open the new port FIRST: sudo ufw allow 2222/tcp</span>
+            <span class="cmd-line">sudo sshd -t &amp;&amp; sudo systemctl daemon-reload</span>
+            <span class="cmd-line comment"># Ubuntu 24.04+ (socket activated):</span>
+            <span class="cmd-line">sudo systemctl restart ssh.socket</span>
+            <span class="cmd-line comment"># Debian:</span>
+            <span class="cmd-line comment"># sudo systemctl restart ssh</span>
+            <span class="cmd-line comment"># add to ~/.ssh/config on the client:</span>
             <span class="cmd-line file">Host myvps</span>
             <span class="cmd-line file">  HostName &lt;vps-ip&gt;</span>
             <span class="cmd-line file">  Port 2222</span>
             <span class="cmd-line file">  User deploy</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><span class="theatre">Security theatre.</span> Moving SSH off port 22 eliminates noise from unsophisticated scanners but any port scanner running a service probe will find it anyway. Reduces log noise significantly: a legitimate reason to do it. If you do it: update your firewall rule in the same session, or you lock yourself out.</td>
+          <td class="usecase"><span class="theatre">Security theatre.</span> Moving SSH off port 22 cuts log noise from unsophisticated scanners, but a service probe finds it anyway. If you do it, carry the new port into the firewall rule and the fail2ban jail, and test a new login before closing this session.</td>
         </tr>
 
         <!-- FIREWALL -->
@@ -453,7 +454,7 @@
             <span class="cmd-line">sudo ufw status verbose</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Enable UFW only after SSH is allowed: in that order. <code>--force</code> skips the interactive prompt, safe in scripts. Add application ports before enabling, not after. UFW is a frontend for iptables; it persists across reboots. Verify the rules look right before closing your current session.</td>
+          <td class="usecase">Enable UFW only after SSH is allowed: in that order. If you moved SSH, allow 2222 <em>instead of</em> 22. Open 80/443 only if this box serves web traffic. UFW persists across reboots and covers IPv6. <strong>Docker bypasses it:</strong> published container ports are reachable regardless of UFW rules, so bind them to <code>127.0.0.1</code>. A provider-level firewall in front is a useful second layer.</td>
         </tr>
 
         <tr data-cat="fw" data-step="7">
@@ -479,81 +480,100 @@
           <td class="step-name">Full system update</td>
           <td class="phase-col"><span class="badge badge-updates">updates</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo apt update && sudo apt upgrade -y</span>
-            <span class="cmd-line">sudo apt dist-upgrade -y</span>
-            <span class="cmd-line">sudo apt autoremove -y && sudo apt autoclean</span>
+            <span class="cmd-line">sudo apt update &amp;&amp; sudo apt full-upgrade -y</span>
+            <span class="cmd-line">sudo apt autoremove -y &amp;&amp; sudo apt autoclean</span>
             <span class="cmd-line">sudo reboot</span>
-            <span class="cmd-line comment"># reconnect and verify uptime after reboot</span>
-            <span class="cmd-line">uptime && uname -r</span>
+            <span class="cmd-line comment"># reconnect and verify after reboot</span>
+            <span class="cmd-line">uptime &amp;&amp; uname -r</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Do a full update immediately on a fresh server: cloud provider images are often weeks behind. <code>dist-upgrade</code> handles dependency changes that <code>upgrade</code> skips. Reboot now to start on the latest kernel before configuring anything that depends on kernel behaviour (like fail2ban netfilter integration).</td>
+          <td class="usecase">Do a full update immediately on a fresh server: provider images are often weeks behind. <code>full-upgrade</code> handles dependency changes that <code>upgrade</code> holds back. Reboot now to start on the latest kernel before configuring anything on top of it.</td>
         </tr>
 
         <tr data-cat="updates" data-step="9">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
           <td class="step-num">9</td>
-          <td class="step-name">Enable unattended-upgrades</td>
+          <td class="step-name">Set hostname, timezone, locale</td>
           <td class="phase-col"><span class="badge badge-updates">updates</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo apt install -y unattended-upgrades needrestart</span>
-            <span class="cmd-line">sudo dpkg-reconfigure -plow unattended-upgrades</span>
-            <span class="cmd-line file"># /etc/apt/apt.conf.d/50unattended-upgrades: key settings:</span>
-            <span class="cmd-line file">Unattended-Upgrade::Automatic-Reboot "true";</span>
-            <span class="cmd-line file">Unattended-Upgrade::Automatic-Reboot-Time "03:00";</span>
-            <span class="cmd-line file">Unattended-Upgrade::Mail "you@example.com";</span>
-            <span class="cmd-line file">Unattended-Upgrade::Remove-Unused-Dependencies "true";</span>
-            <span class="cmd-line">sudo unattended-upgrades --dry-run --debug</span>
+            <span class="cmd-line">sudo hostnamectl set-hostname &lt;name&gt;</span>
+            <span class="cmd-line comment"># make /etc/hosts match, or sudo complains:</span>
+            <span class="cmd-line file">127.0.1.1  &lt;name&gt;</span>
+            <span class="cmd-line">sudo timedatectl set-timezone Etc/UTC</span>
+            <span class="cmd-line">timedatectl</span>
+            <span class="cmd-line comment"># uncomment en_US.UTF-8 in /etc/locale.gen (install "locales" if missing):</span>
+            <span class="cmd-line">sudo nano /etc/locale.gen</span>
+            <span class="cmd-line">sudo locale-gen &amp;&amp; sudo update-locale LANG=en_US.UTF-8</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Security patches only by default. It does not upgrade all packages, only those in the <code>-security</code> suite. <code>Automatic-Reboot</code> applies kernel patches without manual intervention; set a maintenance window time. <code>--dry-run</code> confirms what it would do before it runs live. <code>needrestart</code> detects services using outdated libraries after an update.</td>
+          <td class="usecase">Housekeeping that pays off during an incident. Use one timezone across your machines (UTC keeps log correlation simple) and check that <code>timedatectl</code> reports the clock as synchronized: TLS, audit trails and fail2ban all depend on correct time.</td>
         </tr>
 
         <tr data-cat="updates" data-step="10">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
           <td class="step-num">10</td>
+          <td class="step-name">Enable unattended-upgrades</td>
+          <td class="phase-col"><span class="badge badge-updates">updates</span></td>
+          <td class="commands"><div class="cmd-block">
+            <span class="cmd-line">sudo apt install -y unattended-upgrades apt-listchanges needrestart</span>
+            <span class="cmd-line">sudo dpkg-reconfigure -plow unattended-upgrades</span>
+            <span class="cmd-line">sudo nano /etc/apt/apt.conf.d/52unattended-upgrades-local</span>
+            <span class="cmd-line file">Unattended-Upgrade::Automatic-Reboot "true";</span>
+            <span class="cmd-line file">Unattended-Upgrade::Automatic-Reboot-Time "03:00";</span>
+            <span class="cmd-line file">Unattended-Upgrade::Mail "you@example.com";</span>
+            <span class="cmd-line file">Unattended-Upgrade::Remove-Unused-Dependencies "true";</span>
+            <span class="cmd-line">sudo unattended-upgrades --dry-run --debug</span>
+            <span class="cmd-line">ls /var/log/unattended-upgrades/</span>
+            <button class="copy-btn" onclick="copyAll(this)">copy</button>
+          </div></td>
+          <td class="usecase">Patching must not depend on you logging in. Ubuntu applies security updates by default; Debian also applies stable point-release updates. Put overrides in a <code>52</code> file so package upgrades don't fight your edits to <code>50unattended-upgrades</code>. <code>Automatic-Reboot</code> applies kernel patches: pick a maintenance window. The <code>Mail</code> line does nothing until the server can send mail (see log monitoring).</td>
+        </tr>
+
+        <tr data-cat="updates" data-step="11">
+          <td class="check-col"><input type="checkbox" title="Mark done"></td>
+          <td class="step-num">11</td>
           <td class="step-name">Remove unnecessary packages</td>
           <td class="phase-col"><span class="badge badge-updates">updates</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo apt purge -y telnet rsh-client rsh-redone-client ftp</span>
-            <span class="cmd-line">sudo apt purge -y xinetd nis yp-tools tftpd atftpd tftpd-hpa</span>
-            <span class="cmd-line">dpkg --list | grep -E "^ii" | awk '{print $2}' | less</span>
+            <span class="cmd-line comment"># purge only what is actually installed (apt aborts on unknown names):</span>
+            <span class="cmd-line">for p in telnet rsh-client rsh-redone-client ftp xinetd nis tftpd atftpd tftpd-hpa; do dpkg -s "$p" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; sudo apt purge -y "$p"; done</span>
+            <span class="cmd-line">sudo ss -tulpn</span>
             <span class="cmd-line">sudo systemctl list-units --type=service --state=running</span>
-            <span class="cmd-line comment"># disable services you don't need:</span>
-            <span class="cmd-line">sudo systemctl disable --now avahi-daemon cups bluetooth</span>
+            <span class="cmd-line comment"># disable services you do not need, if present:</span>
+            <span class="cmd-line">for u in avahi-daemon cups bluetooth; do sudo systemctl disable --now "$u" 2&gt;/dev/null; done</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Every running service is an attack surface. Review what's running and disable what you don't need. Cloud provider base images are usually lean but it's worth auditing. Legacy protocols like telnet and rsh send credentials in plaintext: remove them even if you're sure you won't use them.</td>
+          <td class="usecase">Every listening service is attack surface. <code>ss -tulpn</code> shows what is listening and which process owns it. Provider base images are usually lean, but audit them. Telnet and rsh send credentials in plaintext.</td>
         </tr>
 
         <!-- BRUTE FORCE -->
-        <tr data-cat="brute" data-step="11">
+        <tr data-cat="brute" data-step="12">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">11</td>
+          <td class="step-num">12</td>
           <td class="step-name">Install and configure fail2ban</td>
           <td class="phase-col"><span class="badge badge-brute">brute-force</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo apt install -y fail2ban</span>
-            <span class="cmd-line">sudo cp /etc/fail2ban/jail.conf /etc/fail2ban/jail.local</span>
-            <span class="cmd-line file"># /etc/fail2ban/jail.local: key settings:</span>
+            <span class="cmd-line">sudo apt install -y fail2ban python3-systemd</span>
+            <span class="cmd-line">sudo nano /etc/fail2ban/jail.local</span>
             <span class="cmd-line file"><code class="raw">[DEFAULT]</code></span>
             <span class="cmd-line file">bantime  = 1h</span>
-            <span class="cmd-line file">findtime  = 10m</span>
+            <span class="cmd-line file">findtime = 10m</span>
             <span class="cmd-line file">maxretry = 5</span>
             <span class="cmd-line file">banaction = ufw</span>
             <span class="cmd-line file">[sshd]</span>
             <span class="cmd-line file">enabled = true</span>
+            <span class="cmd-line file">backend = systemd</span>
             <span class="cmd-line file">port    = ssh</span>
-            <span class="cmd-line file">logpath = %(sshd_log)s</span>
-            <span class="cmd-line">sudo systemctl enable --now fail2ban</span>
+            <span class="cmd-line comment"># moved SSH? use port = 2222</span>
+            <span class="cmd-line">sudo systemctl enable fail2ban &amp;&amp; sudo systemctl restart fail2ban</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Always edit <code>jail.local</code>, never <code>jail.conf</code>: the latter gets overwritten on upgrades. <code>banaction = ufw</code> integrates with your firewall. Default <code>bantime</code> of 10 minutes is too short; 1 hour is a reasonable minimum. Set <code>findtime</code> shorter than <code>bantime</code>: 10m/1h means 5 failures in 10 minutes triggers a 1-hour ban.</td>
+          <td class="usecase">Put only your overrides in <code>jail.local</code>: copying all of <code>jail.conf</code> freezes old defaults. <code>backend = systemd</code> matters on Debian 12+, which ships without rsyslog: with no <code>auth.log</code> the sshd jail fails to start. With password login off, brute force cannot succeed anyway; fail2ban mainly cuts noise and load.</td>
         </tr>
 
-        <tr data-cat="brute" data-step="12">
+        <tr data-cat="brute" data-step="13">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">12</td>
+          <td class="step-num">13</td>
           <td class="step-name">Verify fail2ban operation</td>
           <td class="phase-col"><span class="badge badge-brute">brute-force</span></td>
           <td class="commands"><div class="cmd-block">
@@ -569,9 +589,9 @@
         </tr>
 
         <!-- HARDENING -->
-        <tr data-cat="harden" data-step="13">
+        <tr data-cat="harden" data-step="14">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">13</td>
+          <td class="step-num">14</td>
           <td class="step-name">Kernel sysctl hardening</td>
           <td class="phase-col"><span class="badge badge-harden">hardening</span></td>
           <td class="commands"><div class="cmd-block">
@@ -592,28 +612,28 @@
             <span class="cmd-line">sudo sysctl --system</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">SYN cookies protect against SYN flood attacks. Disabling ICMP redirects prevents route injection. <code>kptr_restrict = 2</code> hides kernel pointers from <code>/proc</code>: limits information available to local exploit code. <code>dmesg_restrict</code> stops unprivileged users reading kernel ring buffer. These apply immediately and persist via <code>/etc/sysctl.d/</code>.</td>
-        </tr>
-
-        <tr data-cat="harden" data-step="14">
-          <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">14</td>
-          <td class="step-name">Secure shared memory</td>
-          <td class="phase-col"><span class="badge badge-harden">hardening</span></td>
-          <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo nano /etc/fstab</span>
-            <span class="cmd-line file"># add this line:</span>
-            <span class="cmd-line file">tmpfs /run/shm tmpfs defaults,noexec,nosuid,nodev 0 0</span>
-            <span class="cmd-line">sudo mount -a</span>
-            <span class="cmd-line">mount | grep shm</span>
-            <button class="copy-btn" onclick="copyAll(this)">copy</button>
-          </div></td>
-          <td class="usecase">Shared memory mounted with <code>noexec,nosuid</code> prevents attackers from writing and executing shellcode through <code>/dev/shm</code> or <code>/run/shm</code>. A simple mitigation for a class of local privilege escalation techniques. Verify the mount flags appear in <code>mount | grep shm</code> output.</td>
+          <td class="usecase">SYN cookies blunt SYN floods. Refusing ICMP redirects prevents route injection. <code>kptr_restrict = 2</code> hides kernel pointers and <code>dmesg_restrict</code> stops unprivileged users reading the kernel log. <code>rp_filter = 1</code> can break multi-homed, WireGuard or Tailscale routing: use <code>2</code> there.</td>
         </tr>
 
         <tr data-cat="harden" data-step="15">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
           <td class="step-num">15</td>
+          <td class="step-name">Secure shared memory</td>
+          <td class="phase-col"><span class="badge badge-harden">hardening</span></td>
+          <td class="commands"><div class="cmd-block">
+            <span class="cmd-line">sudo nano /etc/fstab</span>
+            <span class="cmd-line comment"># add this line:</span>
+            <span class="cmd-line file">tmpfs /dev/shm tmpfs defaults,noexec,nosuid,nodev 0 0</span>
+            <span class="cmd-line">sudo systemctl daemon-reload &amp;&amp; sudo mount -o remount /dev/shm</span>
+            <span class="cmd-line">findmnt /dev/shm</span>
+            <button class="copy-btn" onclick="copyAll(this)">copy</button>
+          </div></td>
+          <td class="usecase">Stops programs being executed straight out of shared memory. <code>/dev/shm</code> is the real mount; <code>/run/shm</code> is at most a legacy link to it. It is a speed bump (interpreters can still read scripts from there), and a few applications need exec on it. Confirm <code>noexec</code> appears in the <code>findmnt</code> output.</td>
+        </tr>
+
+        <tr data-cat="harden" data-step="16">
+          <td class="check-col"><input type="checkbox" title="Mark done"></td>
+          <td class="step-num">16</td>
           <td class="step-name">Lock down cron access</td>
           <td class="phase-col"><span class="badge badge-harden">hardening</span></td>
           <td class="commands"><div class="cmd-block">
@@ -627,9 +647,9 @@
           <td class="usecase">If <code>cron.allow</code> exists, only users listed in it can use cron: all others are denied regardless of <code>cron.deny</code>. Restricting cron directory permissions prevents unprivileged users from inspecting scheduled tasks. List only the users that genuinely need scheduled jobs.</td>
         </tr>
 
-        <tr data-cat="harden" data-step="16">
+        <tr data-cat="harden" data-step="17">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">16</td>
+          <td class="step-num">17</td>
           <td class="step-name">Disable IPv6 <span class="theatre">optional</span></td>
           <td class="phase-col"><span class="badge badge-harden">hardening</span></td>
           <td class="commands"><div class="cmd-block">
@@ -645,89 +665,106 @@
           <td class="usecase">Only disable IPv6 if you're not using it and your application doesn't need it. Reduces attack surface by eliminating an entire protocol stack from exposure, and simplifies firewall rules. Skip this if your provider assigns an IPv6 address you rely on or if you're running dual-stack applications.</td>
         </tr>
 
-        <!-- DETECTION -->
-        <tr data-cat="detect" data-step="17">
+        <tr data-cat="harden" data-step="18">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">17</td>
+          <td class="step-num">18</td>
+          <td class="step-name">Serve HTTPS <span class="theatre">web only</span></td>
+          <td class="phase-col"><span class="badge badge-harden">hardening</span></td>
+          <td class="commands"><div class="cmd-block">
+            <span class="cmd-line comment"># first point A and AAAA records at the server, then check:</span>
+            <span class="cmd-line">dig +short A &lt;domain&gt;</span>
+            <span class="cmd-line">dig +short AAAA &lt;domain&gt;</span>
+            <span class="cmd-line">sudo apt install -y nginx certbot python3-certbot-nginx</span>
+            <span class="cmd-line comment"># set server_name &lt;domain&gt;; in your nginx site, then:</span>
+            <span class="cmd-line">sudo certbot --nginx -d &lt;domain&gt;</span>
+            <span class="cmd-line">sudo certbot renew --dry-run</span>
+            <button class="copy-btn" onclick="copyAll(this)">copy</button>
+          </div></td>
+          <td class="usecase">Certbot edits the nginx config and schedules renewal; the dry run proves renewal will work. Ports 80 and 443 must be open. Publish an AAAA record only if the server really answers on IPv6, otherwise validation can fail.</td>
+        </tr>
+
+        <!-- DETECTION -->
+        <tr data-cat="detect" data-step="19">
+          <td class="check-col"><input type="checkbox" title="Mark done"></td>
+          <td class="step-num">19</td>
           <td class="step-name">Install and baseline AIDE</td>
           <td class="phase-col"><span class="badge badge-detect">detection</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">sudo apt install -y aide</span>
             <span class="cmd-line">sudo aideinit</span>
             <span class="cmd-line comment"># takes a few minutes: building baseline hash database</span>
-            <span class="cmd-line">sudo mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db</span>
-            <span class="cmd-line comment"># run a check against baseline:</span>
-            <span class="cmd-line">sudo aide --check</span>
-            <span class="cmd-line comment"># schedule daily checks via cron:</span>
-            <span class="cmd-line">echo "0 3 * * * root /usr/bin/aide --check | mail -s 'AIDE report' you@example.com" | sudo tee /etc/cron.d/aide</span>
+            <span class="cmd-line">sudo cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db</span>
+            <span class="cmd-line">sudo aide -c /etc/aide/aide.conf --check</span>
+            <span class="cmd-line comment"># the package schedules a daily check itself:</span>
+            <span class="cmd-line">systemctl list-timers 'dailyaidecheck*'</span>
+            <span class="cmd-line comment"># older releases use /etc/cron.daily/aide instead</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">AIDE (Advanced Intrusion Detection Environment) hashes every file in the filesystem and alerts on changes. Run <code>aideinit</code> immediately after hardening (before deploying any applications) so the baseline reflects a known-good state. Update the baseline after legitimate system changes with <code>aide --update</code>.</td>
-        </tr>
-
-        <tr data-cat="detect" data-step="18">
-          <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">18</td>
-          <td class="step-name">Install rkhunter</td>
-          <td class="phase-col"><span class="badge badge-detect">detection</span></td>
-          <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo apt install -y rkhunter</span>
-            <span class="cmd-line">sudo rkhunter --update</span>
-            <span class="cmd-line">sudo rkhunter --propupd</span>
-            <span class="cmd-line">sudo rkhunter --check --sk</span>
-            <span class="cmd-line comment"># --sk: skip key press prompts</span>
-            <span class="cmd-line comment"># review /var/log/rkhunter.log for warnings</span>
-            <span class="cmd-line">echo "0 4 * * * root rkhunter --check --sk --report-warnings-only | mail -s 'rkhunter' you@example.com" | sudo tee /etc/cron.d/rkhunter</span>
-            <button class="copy-btn" onclick="copyAll(this)">copy</button>
-          </div></td>
-          <td class="usecase">rkhunter checks for known rootkits, suspicious files, hidden processes, and common backdoor signatures. Run <code>--propupd</code> immediately after install to baseline your binary properties: before it finds false positives on your own legit binaries. Expect some false positives; review warnings rather than treating all output as findings.</td>
-        </tr>
-
-        <tr data-cat="detect" data-step="19">
-          <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">19</td>
-          <td class="step-name">Configure auditd basics</td>
-          <td class="phase-col"><span class="badge badge-detect">detection</span></td>
-          <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">sudo apt install -y auditd audispd-plugins</span>
-            <span class="cmd-line">sudo systemctl enable --now auditd</span>
-            <span class="cmd-line comment"># watch sensitive files:</span>
-            <span class="cmd-line">sudo auditctl -w /etc/passwd -p wa -k passwd_changes</span>
-            <span class="cmd-line">sudo auditctl -w /etc/sudoers -p wa -k sudoers_changes</span>
-            <span class="cmd-line">sudo auditctl -w /etc/ssh/sshd_config -p wa -k sshd_config</span>
-            <span class="cmd-line">sudo auditctl -w /var/log/auth.log -p wa -k auth_log</span>
-            <span class="cmd-line comment"># query audit log:</span>
-            <span class="cmd-line">sudo ausearch -k passwd_changes</span>
-            <span class="cmd-line">sudo aureport --summary</span>
-            <button class="copy-btn" onclick="copyAll(this)">copy</button>
-          </div></td>
-          <td class="usecase">auditd gives a kernel-level audit trail of who changed what and when. Watching <code>/etc/passwd</code>, <code>/etc/sudoers</code>, and <code>sshd_config</code> catches the most dangerous configuration changes. Rules added with <code>auditctl</code> are ephemeral: persist them in <code>/etc/audit/rules.d/hardening.rules</code>.</td>
+          <td class="usecase">AIDE hashes system files and reports changes. Build the baseline after hardening and before deploying applications so it reflects a known-good state. After legitimate changes run <code>aide -c /etc/aide/aide.conf --update</code> and copy the new database into place. A baseline on the same box can be rewritten by root: keep a copy off the server.</td>
         </tr>
 
         <tr data-cat="detect" data-step="20">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
           <td class="step-num">20</td>
+          <td class="step-name">Install rkhunter <span class="theatre">optional</span></td>
+          <td class="phase-col"><span class="badge badge-detect">detection</span></td>
+          <td class="commands"><div class="cmd-block">
+            <span class="cmd-line">sudo apt install -y rkhunter</span>
+            <span class="cmd-line">sudo rkhunter --propupd</span>
+            <span class="cmd-line">sudo rkhunter --check --sk --report-warnings-only</span>
+            <span class="cmd-line comment"># --sk: skip key press prompts; details in /var/log/rkhunter.log</span>
+            <span class="cmd-line comment"># daily run: set CRON_DAILY_RUN="true" in /etc/default/rkhunter</span>
+            <button class="copy-btn" onclick="copyAll(this)">copy</button>
+          </div></td>
+          <td class="usecase">rkhunter checks for known rootkits and suspicious files. It is old and signature-based, so treat it as a minor extra next to AIDE. Run <code>--propupd</code> after install and after package upgrades to baseline file properties. Expect some false positives. <code>rkhunter --update</code> is disabled by Debian's packaging.</td>
+        </tr>
+
+        <tr data-cat="detect" data-step="21">
+          <td class="check-col"><input type="checkbox" title="Mark done"></td>
+          <td class="step-num">21</td>
+          <td class="step-name">Configure auditd basics</td>
+          <td class="phase-col"><span class="badge badge-detect">detection</span></td>
+          <td class="commands"><div class="cmd-block">
+            <span class="cmd-line">sudo apt install -y auditd audispd-plugins</span>
+            <span class="cmd-line">sudo systemctl enable --now auditd</span>
+            <span class="cmd-line">sudo nano /etc/audit/rules.d/hardening.rules</span>
+            <span class="cmd-line file">-w /etc/passwd -p wa -k passwd_changes</span>
+            <span class="cmd-line file">-w /etc/shadow -p wa -k shadow_changes</span>
+            <span class="cmd-line file">-w /etc/sudoers -p wa -k sudoers_changes</span>
+            <span class="cmd-line file">-w /etc/sudoers.d/ -p wa -k sudoers_changes</span>
+            <span class="cmd-line file">-w /etc/ssh/sshd_config -p wa -k sshd_config</span>
+            <span class="cmd-line file">-w /etc/ssh/sshd_config.d/ -p wa -k sshd_config</span>
+            <span class="cmd-line">sudo augenrules --load &amp;&amp; sudo auditctl -l</span>
+            <span class="cmd-line">sudo ausearch -k passwd_changes</span>
+            <span class="cmd-line">sudo aureport --summary</span>
+            <button class="copy-btn" onclick="copyAll(this)">copy</button>
+          </div></td>
+          <td class="usecase">auditd gives a kernel-level trail of who changed what and when. Rules in <code>rules.d/</code> survive reboots; rules typed into <code>auditctl</code> do not. <code>auditctl -l</code> confirms they loaded.</td>
+        </tr>
+
+        <tr data-cat="detect" data-step="22">
+          <td class="check-col"><input type="checkbox" title="Mark done"></td>
+          <td class="step-num">22</td>
           <td class="step-name">Set up log monitoring</td>
           <td class="phase-col"><span class="badge badge-detect">detection</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">sudo apt install -y logwatch</span>
-            <span class="cmd-line file"># /etc/logwatch/conf/logwatch.conf:</span>
+            <span class="cmd-line">sudo nano /etc/logwatch/conf/logwatch.conf</span>
             <span class="cmd-line file">MailTo = you@example.com</span>
             <span class="cmd-line file">Detail = Med</span>
             <span class="cmd-line file">Range = yesterday</span>
             <span class="cmd-line">sudo logwatch --output stdout --range today --detail med</span>
-            <span class="cmd-line comment"># key logs to check manually:</span>
-            <span class="cmd-line">sudo tail -f /var/log/auth.log</span>
-            <span class="cmd-line">sudo grep "Failed password\|Accepted publickey\|Invalid user" /var/log/auth.log | tail -20</span>
+            <span class="cmd-line comment"># manual triage from the journal:</span>
+            <span class="cmd-line">sudo journalctl -u ssh --since yesterday | grep -E 'Failed|Invalid user|Accepted' | tail -20</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">logwatch sends a daily summary of auth events, failed logins, and service anomalies. The grep pattern on <code>auth.log</code> is the fastest manual triage: <code>Invalid user</code> entries show which usernames bots are trying, <code>Failed password</code> shows successful connection attempts that failed auth, <code>Accepted publickey</code> confirms legitimate logins.</td>
+          <td class="usecase">logwatch produces a daily summary of auth events and service anomalies. Mailing it needs a mail transfer agent or SMTP relay (<code>msmtp-mta</code> is a small one). <code>Invalid user</code> shows which usernames bots try; <code>Accepted publickey</code> lines should all be yours.</td>
         </tr>
 
         <!-- VERIFY -->
-        <tr data-cat="verify" data-step="21">
+        <tr data-cat="verify" data-step="23">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">21</td>
+          <td class="step-num">23</td>
           <td class="step-name">Run lynis security audit</td>
           <td class="phase-col"><span class="badge badge-verify">verify</span></td>
           <td class="commands"><div class="cmd-block">
@@ -742,39 +779,42 @@
           <td class="usecase">lynis runs 200+ checks and produces a scored hardening index: the authoritative "how did we do" answer. Work through Warnings before Suggestions. A score above 70 is reasonable for a general-purpose server; above 80 requires more invasive measures. <code>show details</code> explains the remediation for any specific test ID.</td>
         </tr>
 
-        <tr data-cat="verify" data-step="22">
+        <tr data-cat="verify" data-step="24">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">22</td>
+          <td class="step-num">24</td>
           <td class="step-name">Full port scan from outside</td>
           <td class="phase-col"><span class="badge badge-verify">verify</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line comment"># run from a DIFFERENT machine, not the VPS itself:</span>
             <span class="cmd-line">nmap -Pn -p- --min-rate=2000 -sV &lt;vps-ip&gt;</span>
-            <span class="cmd-line">nmap -Pn -sU --top-ports 100 &lt;vps-ip&gt;</span>
-            <span class="cmd-line comment"># expected: only 22 (or custom SSH port), 80, 443 open</span>
-            <span class="cmd-line comment"># UDP scan for common exposed services: DNS (53), NTP (123)</span>
-            <span class="cmd-line">sudo nmap -Pn -sV --script=banner &lt;vps-ip&gt;</span>
+            <span class="cmd-line">sudo nmap -Pn -sU --top-ports 100 &lt;vps-ip&gt;</span>
+            <span class="cmd-line comment"># IPv6 is a separate surface: scan it too</span>
+            <span class="cmd-line">nmap -6 -Pn -p- --min-rate=2000 &lt;vps-ipv6&gt;</span>
+            <span class="cmd-line comment"># expected: only SSH, 80 and 443 open</span>
+            <span class="cmd-line">nmap -Pn -sV --script=banner &lt;vps-ip&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">The definitive check: what does the internet actually see? Run from outside the VPS; local <code>ss</code> or <code>netstat</code> does not account for firewall rules. The banner script reveals software versions exposed to the world: anything unexpected is a finding. UDP scan catches services that TCP scans miss.</td>
         </tr>
 
-        <tr data-cat="verify" data-step="23">
+        <tr data-cat="verify" data-step="25">
           <td class="check-col"><input type="checkbox" title="Mark done"></td>
-          <td class="step-num">23</td>
+          <td class="step-num">25</td>
           <td class="step-name">Final checklist closure</td>
           <td class="phase-col"><span class="badge badge-verify">verify</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">sudo ufw status verbose</span>
+            <span class="cmd-line">sudo sshd -T | grep -Ei 'permitrootlogin|passwordauth'</span>
             <span class="cmd-line">sudo fail2ban-client status sshd</span>
-            <span class="cmd-line">sudo systemctl is-active unattended-upgrades fail2ban auditd aide</span>
-            <span class="cmd-line">sudo last -10</span>
-            <span class="cmd-line">sudo lastb -10</span>
-            <span class="cmd-line">sudo aide --check 2>&1 | tail -5</span>
-            <span class="cmd-line">sudo lynis audit system --quick 2>/dev/null | grep "Hardening index"</span>
+            <span class="cmd-line">sudo systemctl is-active unattended-upgrades fail2ban auditd</span>
+            <span class="cmd-line">systemctl list-timers 'dailyaidecheck*'</span>
+            <span class="cmd-line">last -10</span>
+            <span class="cmd-line">sudo journalctl -u ssh --since yesterday | grep -E 'Failed|Invalid user' | tail</span>
+            <span class="cmd-line">sudo aide -c /etc/aide/aide.conf --check 2&gt;&amp;1 | tail -5</span>
+            <span class="cmd-line">sudo lynis audit system --quick 2&gt;/dev/null | grep "Hardening index"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>last</code> shows recent successful logins; <code>lastb</code> shows failed attempts: compare the two. All four services should report <code>active</code>. AIDE check on a fresh system should report no changes. Keep this block in a runbook. Run it after any system change to confirm nothing was inadvertently broken.</td>
+          <td class="usecase">Compare successful logins (<code>last</code>) with failed attempts in the journal. All three services should report <code>active</code>; AIDE is a scheduled job, so check its timer instead. Keep this block in a runbook and run it after any system change.</td>
         </tr>
 
       </tbody>
@@ -784,7 +824,7 @@
 </main>
 
 <footer>
-  ops://cheatsheets: <a href="https://cisofy.com/lynis/" target="_blank" rel="noopener">lynis</a>, <a href="https://www.fail2ban.org/wiki/index.php/Main_Page" target="_blank" rel="noopener">fail2ban</a>, <a href="https://aide.github.io" target="_blank" rel="noopener">AIDE</a>, <a href="https://www.debian.org/doc/manuals/securing-debian-manual/" target="_blank" rel="noopener">Debian securing guide</a>
+  ops://cheatsheets: <a href="https://cisofy.com/lynis/" target="_blank" rel="noopener">lynis</a>, <a href="https://github.com/fail2ban/fail2ban/wiki" target="_blank" rel="noopener">fail2ban</a>, <a href="https://aide.github.io" target="_blank" rel="noopener">AIDE</a>, <a href="https://wiki.debian.org/Hardening" target="_blank" rel="noopener">Debian securing guide</a>
 </footer>
 
 <script>
@@ -804,13 +844,13 @@
   rows.forEach(r => {
     const step = r.dataset.step;
     const cb = r.querySelector('input[type=checkbox]');
-    if (sessionStorage.getItem('vps-step-' + step) === '1') {
+    if (sessionStorage.getItem('vps-v2-step-' + step) === '1') {
       cb.checked = true;
       r.classList.add('done');
     }
     cb.addEventListener('change', () => {
       r.classList.toggle('done', cb.checked);
-      sessionStorage.setItem('vps-step-' + step, cb.checked ? '1' : '0');
+      sessionStorage.setItem('vps-v2-step-' + step, cb.checked ? '1' : '0');
       updateProgress();
     });
   });
@@ -844,7 +884,7 @@
   window.copyAll = function (btn) {
     const block = btn.closest('.cmd-block');
     const lines = Array.from(block.querySelectorAll('.cmd-line'))
-      .map(l => l.textContent)
+      .map(l => l.classList.contains('file') && !l.textContent.startsWith('#') ? '# ' + l.textContent : l.textContent)
       .join('\n');
     navigator.clipboard.writeText(lines).then(() => {
       btn.textContent = 'copied!';

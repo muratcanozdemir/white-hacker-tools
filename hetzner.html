@@ -256,11 +256,11 @@
             <span class="cmd-line">hcloud server ssh &lt;name&gt;</span>
             <span class="cmd-line">hcloud server ssh &lt;name&gt; -u deploy -p 2222</span>
             <span class="cmd-line">hcloud server ssh &lt;name&gt; -- df -h</span>
-            <span class="cmd-line">hcloud server enable-rescue &lt;name&gt; --type linux64 --ssh-keys mykey</span>
-            <span class="cmd-line">hcloud server console &lt;name&gt;</span>
+            <span class="cmd-line">hcloud server enable-rescue &lt;name&gt; --type linux64 --ssh-key mykey</span>
+            <span class="cmd-line">hcloud server request-console &lt;name&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>hcloud server ssh</code> resolves the server's IP and connects using your SSH key: cleaner than looking up the IP manually. <code>enable-rescue</code> boots into a live rescue system on next start: the correct approach when a server won't boot and you need to repair the filesystem or recover data. <code>console</code> opens a VNC console in the browser.</td>
+          <td class="usecase"><code>hcloud server ssh</code> resolves the server's IP and connects using your SSH key: cleaner than looking up the IP manually. <code>enable-rescue</code> boots into a live rescue system on next start: the correct approach when a server won't boot and you need to repair the filesystem or recover data. <code>request-console</code> returns a VNC-over-WebSocket URL and password.</td>
         </tr>
 
         <tr data-cat="server">
@@ -281,14 +281,14 @@
           <td class="tool-name">server resize</td>
           <td class="phase"><span class="badge badge-server">servers</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">hcloud server change-type &lt;name&gt; --server-type cx31 --upgrade-disk=false</span>
+            <span class="cmd-line">hcloud server change-type --keep-disk &lt;name&gt; cx33</span>
             <span class="cmd-line">hcloud server-type list -o columns=name,cores,memory,disk,price_monthly | grep cx</span>
             <span class="cmd-line comment"># server must be powered off before change-type</span>
-            <span class="cmd-line comment"># --upgrade-disk=false allows downgrading type later</span>
+            <span class="cmd-line comment"># --keep-disk allows downgrading type later</span>
             <span class="cmd-line comment"># disk upgrades are permanent: cannot be reverted</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>--upgrade-disk=false</code> is critical if you ever want to resize down later: disk upgrades are permanent. Hetzner server types are CX (shared CPU), CPX (AMD shared CPU), CCX (dedicated CPU), CAX (Arm64). Shared CPU types are excellent for bursty workloads; dedicated for consistent performance.</td>
+          <td class="usecase"><code>--keep-disk</code> is critical if you ever want to resize down later: disk upgrades are permanent. Hetzner server types are CX (shared CPU), CPX (AMD shared CPU), CCX (dedicated CPU), CAX (Arm64). Shared CPU types are excellent for bursty workloads; dedicated for consistent performance.</td>
         </tr>
 
         <!-- NETWORKS -->
@@ -385,8 +385,8 @@
           <td class="phase"><span class="badge badge-lb">load balancers</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">hcloud load-balancer add-service &lt;lb&gt; --protocol https --listen-port 443 --destination-port 8080 --http-certificates &lt;cert-id&gt;</span>
-            <span class="cmd-line">hcloud load-balancer update-health-check &lt;lb&gt; --protocol http --port 8080 --path /health --interval 10 --timeout 5 --retries 3</span>
-            <span class="cmd-line">hcloud load-balancer remove-service &lt;lb&gt; --listen-port 80</span>
+            <span class="cmd-line">hcloud load-balancer update-service &lt;lb&gt; --listen-port 443 --health-check-protocol http --health-check-port 8080 --health-check-http-path /health --health-check-interval 10s --health-check-timeout 5s --health-check-retries 3</span>
+            <span class="cmd-line">hcloud load-balancer delete-service &lt;lb&gt; --listen-port 80</span>
             <span class="cmd-line">hcloud certificate list -o columns=id,name,type,domain_names,not_valid_after</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -412,9 +412,9 @@
           <td class="tool-name">firewall apply / remove</td>
           <td class="phase"><span class="badge badge-fw">firewalls</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">hcloud firewall apply-to-resource &lt;name&gt; --server &lt;server&gt;</span>
-            <span class="cmd-line">hcloud firewall apply-to-resource &lt;name&gt; --label-selector env=prod</span>
-            <span class="cmd-line">hcloud firewall remove-from-resource &lt;name&gt; --server &lt;server&gt;</span>
+            <span class="cmd-line">hcloud firewall apply-to-resource &lt;name&gt; --type server --server &lt;server&gt;</span>
+            <span class="cmd-line">hcloud firewall apply-to-resource &lt;name&gt; --type label_selector --label-selector env=prod</span>
+            <span class="cmd-line">hcloud firewall remove-from-resource &lt;name&gt; --type server --server &lt;server&gt;</span>
             <span class="cmd-line">hcloud server describe &lt;name&gt; -o json | jq '.firewalls'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>

@@ -330,7 +330,7 @@
             <span class="cmd-line">docker buildx imagetools inspect myapp:latest --format '{{json .SBOM}}'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Build with embedded SBOM and SLSA provenance attestations in one step. <code>--provenance=true</code> generates a signed build provenance record attached to the image manifest.</td>
+          <td class="usecase">Build with embedded SBOM and SLSA provenance attestations in one step. <code>--provenance=true</code> generates an (unsigned) build provenance record attached to the image manifest.</td>
         </tr>
 
         <!-- REGISTRY -->
@@ -371,8 +371,8 @@
             <span class="cmd-line">cosign generate-key-pair</span>
             <span class="cmd-line">cosign sign --key cosign.key myapp@&lt;digest&gt;</span>
             <span class="cmd-line">cosign verify --key cosign.pub myapp:latest</span>
-            <span class="cmd-line">cosign attach sbom --sbom sbom.spdx.json myapp:latest</span>
-            <span class="cmd-line">cosign attest --key cosign.key --predicate sbom.spdx.json myapp@&lt;digest&gt;</span>
+            <span class="cmd-line">cosign download attestation myapp@&lt;digest&gt;</span>
+            <span class="cmd-line">cosign attest --key cosign.key --type spdxjson --predicate sbom.spdx.json myapp@&lt;digest&gt;</span>
             <span class="cmd-line">cosign tree myapp:latest</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -384,14 +384,17 @@
           <td class="phase"><span class="badge badge-signing">signing</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line comment"># install via Helm:</span>
-            <span class="cmd-line">helm install policy-controller sigstore/policy-controller -n cosign-system</span>
+            <span class="cmd-line">helm repo add sigstore https://sigstore.github.io/helm-charts</span>
+            <span class="cmd-line">helm install policy-controller sigstore/policy-controller -n cosign-system --create-namespace</span>
+            <span class="cmd-line comment"># only labelled namespaces are enforced:</span>
+            <span class="cmd-line">kubectl label ns &lt;ns&gt; policy.sigstore.dev/include=true</span>
             <span class="cmd-line comment"># ClusterImagePolicy to require signed images:</span>
             <span class="cmd-line">kubectl apply -f cluster-image-policy.yaml</span>
             <span class="cmd-line">kubectl get clusterimagepolicies</span>
             <span class="cmd-line">kubectl describe clusterimagepolicy require-signed</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Kubernetes admission controller that enforces cosign signature and attestation policies at deploy time. Blocks unsigned images cluster-wide: the enforcement layer for your signing pipeline.</td>
+          <td class="usecase">Kubernetes admission controller that enforces cosign signature and attestation policies at deploy time. Blocks unsigned images in opted-in namespaces: the enforcement layer for your signing pipeline.</td>
         </tr>
 
         <!-- RUNTIME -->
@@ -401,11 +404,11 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">falco -r /etc/falco/falco_rules.yaml</span>
             <span class="cmd-line">falco --list | grep container</span>
-            <span class="cmd-line">falco -o json_output=true 2>&amp;1 | jq 'select(.priority=="Critical")'</span>
+            <span class="cmd-line">falco -o json_output=true | jq 'select(.priority=="Critical")'</span>
             <span class="cmd-line comment"># example custom rule:</span>
             <span class="cmd-line comment"># - rule: Shell in container</span>
             <span class="cmd-line comment">#   condition: spawned_process and container and shell_procs</span>
-            <span class="cmd-line">falcoctl rule install --tag latest falco-rules</span>
+            <span class="cmd-line">falcoctl artifact install falco-rules:latest</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">eBPF-based runtime threat detection: alerts on shell spawns in containers, unexpected outbound connections, privilege escalations, sensitive file reads. Rules are YAML and version-controlled.</td>
@@ -415,14 +418,11 @@
           <td class="tool-name">docker bench</td>
           <td class="phase"><span class="badge badge-runtime">runtime</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">docker run --rm --net host --pid host --userns host --cap-add audit_control \
-  -v /etc:/etc:ro -v /lib/systemd:/lib/systemd:ro \
-  -v /usr/bin/containerd:/usr/bin/containerd:ro \
-  -v /var/lib:/var/lib:ro -v /var/run/docker.sock:/var/run/docker.sock:ro \
-  docker/docker-bench-security</span>
+            <span class="cmd-line">git clone https://github.com/docker/docker-bench-security.git</span>
+            <span class="cmd-line">cd docker-bench-security &amp;&amp; sudo sh docker-bench-security.sh</span>
             <span class="cmd-line comment"># target specific sections:</span>
-            <span class="cmd-line">./docker-bench-security.sh -c container_images</span>
-            <span class="cmd-line">./docker-bench-security.sh -c docker_daemon_configuration</span>
+            <span class="cmd-line">sudo sh docker-bench-security.sh -c container_images</span>
+            <span class="cmd-line">sudo sh docker-bench-security.sh -c docker_daemon_configuration</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">CIS Docker Benchmark against host daemon config and running containers: daemon TLS, seccomp defaults, user namespaces, AppArmor profiles, container resource limits.</td>
@@ -432,12 +432,14 @@
           <td class="tool-name">amicontained</td>
           <td class="phase"><span class="badge badge-runtime">runtime</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">docker run --rm r.j3ss.co/amicontained</span>
+            <span class="cmd-line">curl -fsSLo amicontained https://github.com/genuinetools/amicontained/releases/download/v0.4.9/amicontained-linux-amd64</span>
+            <span class="cmd-line">echo "d8c49e2cf44ee9668219acd092ed961fc1aa420a6e036e0822d7a31033776c9f  amicontained" | sha256sum -c &amp;&amp; chmod +x amicontained</span>
+            <span class="cmd-line">kubectl cp amicontained &lt;pod&gt;:/tmp/amicontained</span>
             <span class="cmd-line comment"># run inside a suspect container:</span>
-            <span class="cmd-line">kubectl exec -it &lt;pod&gt; -- amicontained</span>
+            <span class="cmd-line">kubectl exec -it &lt;pod&gt; -- /tmp/amicontained</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Container introspection: reports capabilities, seccomp profile, namespaces, and whether you can escape. Run inside a container to verify its actual security posture at runtime, not just what the manifest claims.</td>
+          <td class="usecase">Unmaintained since 2020 but still useful. Do not pull the old <code class="raw">r.j3ss.co</code> image: that domain no longer belongs to the project. Container introspection: reports capabilities, seccomp profile, namespaces, and whether you can escape. Run inside a container to verify its actual security posture at runtime, not just what the manifest claims.</td>
         </tr>
 
         <!-- SUPPLY CHAIN -->
@@ -463,7 +465,7 @@
             <span class="cmd-line">syft myapp:latest -o spdx-json > sbom.spdx.json</span>
             <span class="cmd-line">grype sbom:./sbom.spdx.json --only-fixed</span>
             <span class="cmd-line comment"># sign and attach the SBOM:</span>
-            <span class="cmd-line">cosign attest --key cosign.key --predicate sbom.spdx.json myapp@$(cosign triangulate myapp:latest)</span>
+            <span class="cmd-line">cosign attest --key cosign.key --type spdxjson --predicate sbom.spdx.json myapp@$(crane digest myapp:latest)</span>
             <span class="cmd-line comment"># verify SBOM attestation before deploying:</span>
             <span class="cmd-line">cosign verify-attestation --key cosign.pub --type spdxjson myapp:latest | jq '.payload | @base64d | fromjson'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>

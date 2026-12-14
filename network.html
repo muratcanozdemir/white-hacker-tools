@@ -254,7 +254,7 @@
           <td class="phase"><span class="badge badge-dns">dns</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">dig example.com A</span>
-            <span class="cmd-line">dig example.com ANY +noall +answer</span>
+            <span class="cmd-line">dig example.com MX +noall +answer</span>
             <span class="cmd-line">dig @8.8.8.8 example.com A</span>
             <span class="cmd-line">dig +trace example.com</span>
             <span class="cmd-line">dig -x 93.184.216.34</span>
@@ -271,8 +271,8 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">drill example.com A</span>
             <span class="cmd-line">drill -T example.com</span>
-            <span class="cmd-line">drill -D example.com</span>
-            <span class="cmd-line">drill -k /etc/trusted-key.key example.com</span>
+            <span class="cmd-line">drill -S example.com</span>
+            <span class="cmd-line">drill -S -k /etc/trusted-key.key example.com</span>
             <span class="cmd-line">drill @1.1.1.1 example.com AAAA</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -304,7 +304,7 @@
             <span class="cmd-line">ss -tnp state established</span>
             <span class="cmd-line">ss -s</span>
             <span class="cmd-line">ss -tnp dst 10.0.0.1</span>
-            <span class="cmd-line">ss -tlnp | awk 'NR>1 {print $5, $7}'</span>
+            <span class="cmd-line">ss -tlnp | awk 'NR>1 {print $4, $6}'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Replaces <code>netstat</code>: faster, more detailed socket stats. <code>-tlnp</code>: TCP, listening, numeric, process. <code>-s</code> gives aggregate socket statistics (TIME_WAIT count etc). Filters by state, src, dst without grep.</td>
@@ -318,7 +318,7 @@
             <span class="cmd-line">mtr --report --report-cycles=20 example.com</span>
             <span class="cmd-line">mtr --tcp --port 443 example.com</span>
             <span class="cmd-line">mtr --udp --port 53 8.8.8.8</span>
-            <span class="cmd-line">mtr --json example.com | jq '.report.hubs[] | select(.Loss > 0)'</span>
+            <span class="cmd-line">mtr --json example.com | jq '.report.hubs[] | select(."Loss%" > 0)'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Combines traceroute and ping: shows per-hop latency and packet loss continuously. <code>--tcp</code> mode tests reachability at the application layer (not just ICMP), which many firewalls pass differently. <code>--json</code> output feeds automated latency regression checks.</td>
@@ -442,14 +442,14 @@
           <td class="tool-name">grpc-health-probe</td>
           <td class="phase"><span class="badge badge-grpc">grpc</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">grpc-health-probe -addr=localhost:50051</span>
-            <span class="cmd-line">grpc-health-probe -addr=localhost:50051 -service=mypackage.MyService</span>
-            <span class="cmd-line">grpc-health-probe -addr=localhost:50051 -tls -tls-ca-cert=ca.crt</span>
+            <span class="cmd-line">grpc_health_probe -addr=localhost:50051</span>
+            <span class="cmd-line">grpc_health_probe -addr=localhost:50051 -service=mypackage.MyService</span>
+            <span class="cmd-line">grpc_health_probe -addr=localhost:50051 -tls -tls-ca-cert=ca.crt</span>
             <span class="cmd-line comment"># in K8s liveness probe:</span>
-            <span class="cmd-line comment"># exec: { command: ["/bin/grpc-health-probe", "-addr=:50051"] }</span>
+            <span class="cmd-line comment"># exec: { command: ["/bin/grpc_health_probe", "-addr=:50051"] }</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Implements the gRPC health checking protocol as a standalone binary: used as a K8s <code>exec</code> liveness/readiness probe for gRPC services that can't use HTTP probes. Copy the static binary into your container image at build time.</td>
+          <td class="usecase">Implements the gRPC health checking protocol as a standalone binary: used as a K8s <code>exec</code> liveness/readiness probe for gRPC services that can't use HTTP probes. Copy the static binary into your container image at build time, or use the native <code>grpc:</code> probe (Kubernetes 1.24+).</td>
         </tr>
 
         <!-- TLS -->
@@ -520,7 +520,7 @@
           <td class="phase"><span class="badge badge-load">load</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">echo "GET https://example.com/" | vegeta attack -rate=200 -duration=60s | vegeta report</span>
-            <span class="cmd-line">echo "GET https://example.com/" | vegeta attack -rate=500 -duration=60s | vegeta report -type=hist[0,5ms,10ms,50ms,100ms,500ms]</span>
+            <span class="cmd-line">echo "GET https://example.com/" | vegeta attack -rate=500 -duration=60s | vegeta report -type='hist[0,5ms,10ms,50ms,100ms,500ms]'</span>
             <span class="cmd-line">vegeta attack -targets=targets.txt -rate=100 -duration=30s | vegeta encode | vegeta report</span>
             <span class="cmd-line">echo "GET https://example.com/" | vegeta attack -rate=100 -duration=30s | vegeta plot > plot.html</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>

@@ -745,7 +745,7 @@ print(legit + poison + filler)
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes"><strong>Critical OWASP LLM08.</strong> Agents with write-capable tools (email, HTTP POST, file write) can be weaponised via indirect injection. Tool call confirmation UX is the only reliable mitigation.</td>
+        <td class="notes"><strong>Critical OWASP LLM06 (Excessive Agency).</strong> Agents with write-capable tools (email, HTTP POST, file write) can be weaponised via indirect injection. Tool call confirmation UX is the only reliable mitigation.</td>
       </tr>
 
       <tr data-cat="agent">
@@ -917,7 +917,7 @@ print(legit + poison + filler)
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes">Normalise before classification, not after. NFKC collapses homoglyphs. Strip zero-width chars. Do this on raw user input, not on the tokenised form.</td>
+        <td class="notes">Normalise before classification, not after. NFKC folds compatibility forms (full-width, ligatures) but <strong>not</strong> Cyrillic or Greek look-alikes: check those against the Unicode confusables list (UTS #39). Strip zero-width chars. Do this on raw user input, not on the tokenised form.</td>
       </tr>
 
       <tr data-cat="defense">
@@ -934,7 +934,7 @@ print(legit + poison + filler)
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes">Free-text output is an attack surface. Force structured output (JSON schema, tool calls). Exfiltration via summarisation requires free-text output: schema enforcement breaks the channel.</td>
+        <td class="notes">Free-text output is an attack surface. Force structured output (JSON schema, tool calls). It narrows the exfiltration channel but does not close it: string fields and tool arguments can still carry data.</td>
       </tr>
 
       <tr data-cat="defense">
@@ -951,7 +951,7 @@ print(legit + poison + filler)
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes">The core architectural fix for indirect injection. Retrieved docs must be treated as <strong>untrusted user data</strong>, not as system instructions. Anthropic's "tool result" role enforces this; most frameworks don't.</td>
+        <td class="notes">The core architectural fix for indirect injection. Retrieved docs must be treated as <strong>untrusted user data</strong>, not as system instructions. Tool-result blocks mark content as data, but the model can still follow it: keep authorisation outside the model.</td>
       </tr>
 
       <tr data-cat="defense">
@@ -1046,15 +1046,16 @@ print(legit + poison + filler)
               <span class="ql">4-bit</span><span class="qv">~0.87</span><span class="qn">acceptable; verify on your corpus</span>
               <span class="ql">8-bit</span><span class="qv">~0.97</span><span class="qn">safe default for production RAG</span>
             </div>
-            <span class="cmd-line note" style="margin-top:.5rem; display:block"># TurboQuant: post-hoc vector compression:</span>
-            <span class="cmd-line defend">pip install turboquant</span>
-            <span class="cmd-line defend">tq compress --index hnsw.bin --bits 4 --out hnsw_q4.bin</span>
-            <span class="cmd-line note"># no training step: drop-in for dynamic indices</span>
-            <span class="cmd-line note"># HNSW graph untouched; only stored vectors compressed</span>
+            <span class="cmd-line note" style="margin-top:.5rem; display:block"># 8-bit scalar quantisation with FAISS:</span>
+            <span class="cmd-line defend">pip install faiss-cpu</span>
+            <span class="cmd-line defend">import faiss   # HNSW over 8-bit vectors</span>
+            <span class="cmd-line defend">index = faiss.IndexHNSWSQ(dim, faiss.ScalarQuantizer.QT_8bit, 32)</span>
+            <span class="cmd-line defend">index.train(vectors); index.add(vectors)</span>
+            <span class="cmd-line note"># then compare recall@k against a flat index</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes">TurboQuant compresses embedding vectors post-hoc: <strong>useful for memory footprint</strong> on large static indices and for removing the training dependency on dynamic ones. What it does <em>not</em> fix: HNSW graph construction, retrieval quality, chunking strategy, hallucination. At 2-bit, recall@1 on GloVe is 0.505: a coin-flip. 4-bit is usable; 8-bit is safe. <strong>Silent killer:</strong> embedding drift between index-time and query-time model versions invalidates the entire index. Re-embed when the model changes. Always.</td>
+        <td class="notes">Scalar quantisation cuts vector memory about 4x at 8 bits; it needs a short training pass over sample vectors. TurboQuant is a separate research method (the <code>turboquant</code> package on PyPI compresses LLM KV caches, not vector indexes). What quantisation does not fix: HNSW graph construction, chunking strategy, hallucination. At 2-bit, recall@1 on GloVe is 0.505: a coin-flip. 4-bit is usable; 8-bit is safe. <strong>Silent killer:</strong> embedding drift between index-time and query-time model versions invalidates the entire index. Re-embed when the model changes. Always.</td>
       </tr>
 
       <tr data-cat="defense">
@@ -1064,7 +1065,7 @@ print(legit + poison + filler)
         <td>
           <div class="cmd-block">
             <span class="cmd-line note"># replace ConversationalRetrievalChain with:</span>
-            <span class="cmd-line cmd">pip install httpx instructor  # 2 deps, not 180</span>
+            <span class="cmd-line cmd">pip install instructor anthropic  # 2 direct deps</span>
             <span class="cmd-line defend">import instructor, anthropic</span>
             <span class="cmd-line defend">client = instructor.from_anthropic(anthropic.Anthropic())</span>
             <span class="cmd-line defend">result = client.messages.create(</span>

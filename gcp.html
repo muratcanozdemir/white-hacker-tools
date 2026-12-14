@@ -404,12 +404,12 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">gcloud projects list --format="table(projectId,name,projectNumber,lifecycleState)"</span>
             <span class="cmd-line">gcloud projects describe my-project</span>
-            <span class="cmd-line">gcloud projects get-iam-policy my-project --format=json | jq '.bindings[] | select(.role | contains("Owner","Editor"))'</span>
+            <span class="cmd-line">gcloud projects get-iam-policy my-project --format=json | jq '.bindings[] | select(.role == "roles/owner" or .role == "roles/editor")'</span>
             <span class="cmd-line">gcloud asset search-all-iam-policies --query="policy:sa@project.iam.gserviceaccount.com" --scope=projects/my-project</span>
             <span class="cmd-line">gcloud auth print-access-token</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">The IAM policy JMESPath query surfaces any binding with Owner or Editor: basic-role bindings should be minimised in production projects. <code>asset search-all-iam-policies</code> finds where a principal has access across the entire project, not just the project-level IAM policy. <code>print-access-token</code> gets a bearer token for direct REST API calls.</td>
+          <td class="usecase">The IAM policy <code>jq</code> query surfaces any binding with Owner or Editor: basic-role bindings should be minimised in production projects. <code>asset search-all-iam-policies</code> finds where a principal has access across the entire project, not just the project-level IAM policy. <code>print-access-token</code> gets a bearer token for direct REST API calls.</td>
         </tr>
 
         <!-- COMPUTE -->
@@ -439,7 +439,7 @@
             <span class="cmd-line">gcloud compute scp my-vm:/tmp/logfile.gz ./logfile.gz --zone=us-central1-a</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">IAP tunnel is the GCP equivalent of AWS SSM Session Manager: SSH without a public IP or open firewall port. Requires the IAP API enabled and appropriate IAM binding (<code>roles/iap.tunnelResourceAccessor</code>). <code>start-iap-tunnel</code> forwards a port through IAP: connects to Cloud SQL, Redis, or internal services without a bastion.</td>
+          <td class="usecase">IAP tunnel is the GCP equivalent of AWS SSM Session Manager: SSH without a public IP, with ingress allowed only from the IAP range <code>35.235.240.0/20</code>. Requires the IAP API enabled and appropriate IAM binding (<code>roles/iap.tunnelResourceAccessor</code>). <code>start-iap-tunnel</code> forwards a port through IAP: reaches any port on that VM without a bastion (not other hosts behind it).</td>
         </tr>
 
         <tr data-cat="compute">
@@ -490,10 +490,10 @@
           <td class="tool-name">gcloud storage (buckets)</td>
           <td class="phase"><span class="badge badge-storage">storage</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">gcloud storage buckets list --format="table(name,location,storageClass,iamConfiguration.publicAccessPrevention)"</span>
+            <span class="cmd-line">gcloud storage buckets list --format="table(name,location,default_storage_class,public_access_prevention)"</span>
             <span class="cmd-line">gcloud storage buckets describe gs://mybucket</span>
             <span class="cmd-line">gcloud storage buckets get-iam-policy gs://mybucket --format=json | jq '.bindings[] | select(.members[] | contains("allUsers","allAuthenticatedUsers"))'</span>
-            <span class="cmd-line">gcloud storage buckets update gs://mybucket --no-uniform-bucket-level-access</span>
+            <span class="cmd-line">gcloud storage buckets update gs://mybucket --uniform-bucket-level-access</span>
             <span class="cmd-line">gcloud storage buckets update gs://mybucket --public-access-prevention=enforced</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -506,13 +506,13 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">gcloud storage ls gs://mybucket/prefix/ --recursive --long</span>
             <span class="cmd-line">gcloud storage cp ./file.tar.gz gs://mybucket/backups/</span>
-            <span class="cmd-line">gcloud storage rsync ./local/ gs://mybucket/prefix/ --recursive --delete-unmatched-destination-objects</span>
+            <span class="cmd-line">gcloud storage rsync ./local/ gs://mybucket/prefix/ --recursive --delete-unmatched-destination-objects --dry-run</span>
             <span class="cmd-line">gcloud storage sign-url gs://mybucket/private.zip --duration=1h --private-key-file=sa-key.json</span>
-            <span class="cmd-line">gcloud storage rm gs://mybucket/prefix/ --recursive --dry-run</span>
+            <span class="cmd-line">gcloud storage ls "gs://mybucket/prefix/**"   # preview before any rm --recursive</span>
             <span class="cmd-line">gcloud storage cp gs://mybucket/file.tar.gz - | tar xz</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>rsync --delete-unmatched-destination-objects</code> is the GCS equivalent of <code>aws s3 sync --delete</code>: always run with <code>--dry-run</code> first. <code>sign-url</code> requires a service account key file: Workload Identity Federation can't generate signed URLs directly (a GCP limitation). Pipe <code>cp</code> to stdout for streaming decompression without a temp file.</td>
+          <td class="usecase"><code>rsync --delete-unmatched-destination-objects</code> is the GCS equivalent of <code>aws s3 sync --delete</code>: always run with <code>--dry-run</code> first. <code>sign-url</code> needs a service account identity: a key file, or use <code>--impersonate-service-account</code> to avoid a key file. Pipe <code>cp</code> to stdout for streaming decompression without a temp file.</td>
         </tr>
 
         <!-- NETWORKING -->
@@ -549,7 +549,7 @@
           <td class="phase"><span class="badge badge-network">networking</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">gcloud compute backend-services list --global --format="table(name,protocol,healthChecks[].basename(),backends[].group.basename())"</span>
-            <span class="cmd-line">gcloud compute backend-services get-health my-backend --global --format=json | jq '.[]|{backend:.backendSummary.uri|split("/")|last,health:.status.healthStatus}'</span>
+            <span class="cmd-line">gcloud compute backend-services get-health my-backend --global --format=json | jq '.[]|{backend:.backend|split("/")|last,health:.status.healthStatus}'</span>
             <span class="cmd-line">gcloud compute url-maps list --format="table(name,defaultService)"</span>
             <span class="cmd-line">gcloud compute target-https-proxies list --format="table(name,urlMap,sslCertificates[].basename())"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -581,11 +581,11 @@
             <span class="cmd-line">gcloud secrets versions access latest --secret=my-secret --project=my-project</span>
             <span class="cmd-line">gcloud secrets versions access latest --secret=my-secret | jq -r '.password'</span>
             <span class="cmd-line">gcloud secrets versions list my-secret --format="table(name,state,createTime)"</span>
-            <span class="cmd-line">echo -n "mysecretvalue" | gcloud secrets create new-secret --data-file=- --replication-policy=automatic</span>
+            <span class="cmd-line">read -rs V; printf %s "$V" | gcloud secrets create new-secret --data-file=- --replication-policy=automatic</span>
             <span class="cmd-line">gcloud secrets add-iam-policy-binding my-secret --member="serviceAccount:sa@project.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>versions access latest</code> fetches the current value: pipe through jq for structured secrets. The <code>echo -n | --data-file=-</code> pattern creates a secret from stdin without writing to a file or shell history. <code>add-iam-policy-binding</code> grants a specific service account access to a specific secret. Prefer this over project-level Secret Accessor bindings.</td>
+          <td class="usecase"><code>versions access latest</code> fetches the current value: pipe through jq for structured secrets. The <code>read -rs</code> plus <code>--data-file=-</code> pattern creates a secret from stdin without writing to a file or shell history. <code>add-iam-policy-binding</code> grants a specific service account access to a specific secret. Prefer this over project-level Secret Accessor bindings.</td>
         </tr>
 
         <tr data-cat="secrets">
@@ -595,8 +595,9 @@
             <span class="cmd-line">gcloud iam service-accounts get-iam-policy sa@project.iam.gserviceaccount.com --format=json | jq '.bindings[] | select(.role=="roles/iam.workloadIdentityUser")'</span>
             <span class="cmd-line">gcloud iam service-accounts add-iam-policy-binding sa@project.iam.gserviceaccount.com --role="roles/iam.workloadIdentityUser" --member="serviceAccount:my-project.svc.id.goog[namespace/ksa]"</span>
             <span class="cmd-line">gcloud container clusters describe my-cluster --region=us-central1 --format="value(workloadIdentityConfig.workloadPool)"</span>
+            <span class="cmd-line">kubectl annotate serviceaccount ksa -n namespace iam.gke.io/gcp-service-account=sa@project.iam.gserviceaccount.com</span>
             <span class="cmd-line comment"># verify from inside a pod:</span>
-            <span class="cmd-line">gcloud auth print-access-token --impersonate-service-account=sa@project.iam.gserviceaccount.com</span>
+            <span class="cmd-line">gcloud auth list   # should show the bound GSA</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Workload Identity Federation links a Kubernetes service account to a GCP service account: no key files needed in pods. The IAM binding member format is exactly <code>serviceAccount:PROJECT.svc.id.goog[NAMESPACE/KSA]</code>: any typo silently fails. <code>describe cluster</code> confirms the workload pool is configured before debugging WIF binding issues.</td>
@@ -607,9 +608,9 @@
           <td class="tool-name">gcloud logging</td>
           <td class="phase"><span class="badge badge-obs">observability</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">gcloud logging tail "resource.type=cloud_run_revision AND resource.labels.service_name=my-service" --format="value(timestamp,textPayload)"</span>
+            <span class="cmd-line">gcloud beta logging tail "resource.type=cloud_run_revision AND resource.labels.service_name=my-service" --format="value(timestamp,textPayload)"</span>
             <span class="cmd-line">gcloud logging read "resource.type=gce_instance AND severity>=ERROR" --limit=50 --format="table(timestamp,resource.labels.instance_id,textPayload)"</span>
-            <span class="cmd-line">gcloud logging read "protoPayload.methodName=SetIamPolicy" --project=my-project --limit=20 --format="table(timestamp,protoPayload.authenticationInfo.principalEmail,protoPayload.request.resource)"</span>
+            <span class="cmd-line">gcloud logging read "protoPayload.methodName=SetIamPolicy" --project=my-project --limit=20 --format="table(timestamp,protoPayload.authenticationInfo.principalEmail,protoPayload.resourceName)"</span>
             <span class="cmd-line">gcloud logging read "resource.type=k8s_container AND resource.labels.cluster_name=my-cluster AND textPayload:\"ERROR\"" --limit=100 --freshness=1h</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -623,7 +624,7 @@
             <span class="cmd-line">gcloud monitoring policies list --format="table(name,displayName,enabled,conditions[0].displayName)"</span>
             <span class="cmd-line">gcloud monitoring policies describe POLICY_NAME</span>
             <span class="cmd-line">gcloud monitoring dashboards list --format="table(name,displayName)"</span>
-            <span class="cmd-line">gcloud alpha monitoring metrics list --filter="metric.type:compute.googleapis.com" --format="table(metric.type)" | head -20</span>
+            <span class="cmd-line">curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" "https://monitoring.googleapis.com/v3/projects/my-project/metricDescriptors?pageSize=20" | jq -r '.metricDescriptors[].type'</span>
             <span class="cmd-line comment"># for metric timeseries, use the Monitoring API directly:</span>
             <span class="cmd-line">curl -H "Authorization: Bearer $(gcloud auth print-access-token)" "https://monitoring.googleapis.com/v3/projects/my-project/timeSeries?filter=metric.type%3D%22compute.googleapis.com%2Finstance%2Fcpu%2Futilization%22&interval.startTime=$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)&interval.endTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -638,7 +639,7 @@
             <span class="cmd-line">gcloud compute operations list --filter="status!=DONE" --format="table(name,operationType,status,targetLink.basename())"</span>
             <span class="cmd-line">gcloud compute operations describe OPERATION_NAME --global</span>
             <span class="cmd-line">gcloud monitoring uptime list-configs --format="table(name,displayName,monitoredResource.type,period)"</span>
-            <span class="cmd-line">gcloud beta monitoring uptime describe CONFIG_NAME</span>
+            <span class="cmd-line">gcloud monitoring uptime describe CONFIG_NAME</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">In-progress compute operations (instance creation, disk attachment, snapshot) are visible via <code>operations list --filter="status!=DONE"</code>: useful when a Terraform apply seems stuck and you want to see what GCP is actually doing. Uptime check configs confirm external health monitoring is in place before a production launch.</td>
@@ -653,7 +654,8 @@
             <span class="cmd-line">gcloud artifacts repositories list --location=us-central1 --format="table(name,format,createTime)"</span>
             <span class="cmd-line">gcloud artifacts docker images list us-central1-docker.pkg.dev/my-project/my-repo --format="table(image,version,createTime)"</span>
             <span class="cmd-line">gcloud artifacts docker images describe us-central1-docker.pkg.dev/my-project/my-repo/myapp:latest</span>
-            <span class="cmd-line">gcloud artifacts docker images scan us-central1-docker.pkg.dev/my-project/my-repo/myapp:latest --format=json | jq '.response.occurrences[] | select(.vulnerability.severity=="CRITICAL")'</span>
+            <span class="cmd-line">SCAN=$(gcloud artifacts docker images scan us-central1-docker.pkg.dev/my-project/my-repo/myapp:latest --remote --format='value(response.scan)')</span>
+            <span class="cmd-line">gcloud artifacts docker images list-vulnerabilities "$SCAN" --format=json | jq '.[] | select(.vulnerability.effectiveSeverity=="CRITICAL")'</span>
             <span class="cmd-line">gcloud artifacts docker tags list us-central1-docker.pkg.dev/my-project/my-repo/myapp</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -672,7 +674,7 @@
             <span class="cmd-line">gcloud sql operations list --instance=my-instance --format="table(name,operationType,status,startTime)"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>gcloud sql connect</code> uses IAP to open a psql/mysql session without whitelisting your IP: requires <code>cloud_sql_proxy</code> or Cloud SQL Auth Proxy installed. <code>describe</code> with <code>backupConfiguration</code> confirms automated backups are enabled before a risky migration. <code>operations list</code> shows in-progress maintenance or failover operations.</td>
+          <td class="usecase"><code>gcloud sql connect</code> temporarily adds your public IP to the instance's authorised networks (it does not use IAP). For private or long-lived access use the Cloud SQL Auth Proxy. <code>describe</code> with <code>backupConfiguration</code> confirms automated backups are enabled before a risky migration. <code>operations list</code> shows in-progress maintenance or failover operations.</td>
         </tr>
 
         <tr data-cat="data">
@@ -682,12 +684,12 @@
             <span class="cmd-line">gcloud pubsub topics list --format="table(name)"</span>
             <span class="cmd-line">gcloud pubsub subscriptions list --format="table(name,topic,pushConfig.pushEndpoint,ackDeadlineSeconds)"</span>
             <span class="cmd-line">gcloud pubsub topics publish my-topic --message='{"type":"test","payload":"hello"}'</span>
-            <span class="cmd-line">gcloud pubsub subscriptions pull my-subscription --limit=5 --auto-ack</span>
+            <span class="cmd-line">gcloud pubsub subscriptions pull my-subscription --limit=5</span>
             <span class="cmd-line">gcloud pubsub subscriptions describe my-subscription --format="yaml(deadLetterPolicy,expirationPolicy,retryPolicy)"</span>
             <span class="cmd-line">gcloud pubsub snapshots list</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>topics publish</code> from the CLI is the fastest way to inject a test message into an event-driven pipeline. <code>subscriptions pull --auto-ack</code> peeks at messages for debugging without leaving them unacked. <code>describe</code> with <code>deadLetterPolicy</code> confirms a DLQ is configured: Pub/Sub without a DLQ silently drops unprocessable messages after max delivery attempts.</td>
+          <td class="usecase"><code>topics publish</code> from the CLI is the fastest way to inject a test message into an event-driven pipeline. <code>subscriptions pull</code> without <code>--auto-ack</code> lets the message be redelivered; adding <code>--auto-ack</code> consumes it. <code>describe</code> with <code>deadLetterPolicy</code> confirms a DLQ is configured: Pub/Sub without a DLQ redelivers an unprocessable message until retention expires.</td>
         </tr>
 
         <tr data-cat="data">
@@ -698,7 +700,7 @@
             <span class="cmd-line">gcloud functions describe my-function --region=us-central1</span>
             <span class="cmd-line">gcloud functions call my-function --region=us-central1 --data='{"key":"value"}'</span>
             <span class="cmd-line">gcloud functions logs read my-function --region=us-central1 --limit=50</span>
-            <span class="cmd-line">gcloud functions add-invoker-policy-binding my-function --region=us-central1 --member="allUsers"</span>
+            <span class="cmd-line">gcloud functions add-invoker-policy-binding my-function --region=us-central1 --member="allUsers"   # makes the function public</span>
             <span class="cmd-line comment"># Gen 2 functions are Cloud Run under the hood: use gcloud run for traffic splitting</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>

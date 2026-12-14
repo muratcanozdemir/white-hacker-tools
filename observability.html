@@ -256,7 +256,7 @@
             <span class="cmd-line">promtool check config prometheus.yml</span>
             <span class="cmd-line">promtool check rules rules/*.yml</span>
             <span class="cmd-line">promtool query instant http://localhost:9090 'up == 0'</span>
-            <span class="cmd-line">promtool query range --start=2h --end=now --step=5m http://localhost:9090 'rate(http_requests_total[5m])'</span>
+            <span class="cmd-line">promtool query range --start=$(date -d '2 hours ago' +%s) --end=$(date +%s) --step=5m http://localhost:9090 'rate(http_requests_total[5m])'</span>
             <span class="cmd-line">promtool test rules tests/alert_tests.yml</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -269,9 +269,9 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">amtool alert --alertmanager.url=http://localhost:9093</span>
             <span class="cmd-line">amtool alert query alertname=HighLatency</span>
-            <span class="cmd-line">amtool silence add alertname=~".*" --duration=2h --comment "planned maintenance"</span>
+            <span class="cmd-line">amtool silence add 'alertname=~"Node.*"' --duration=2h --comment "planned maintenance"</span>
             <span class="cmd-line">amtool silence expire &lt;id&gt;</span>
-            <span class="cmd-line">amtool config check</span>
+            <span class="cmd-line">amtool check-config alertmanager.yml</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Alertmanager CLI: query firing alerts, manage silences during incidents, validate config. Faster than the UI for bulk silence operations.</td>
@@ -281,9 +281,9 @@
           <td class="tool-name">mimirtool</td>
           <td class="phase"><span class="badge badge-metrics">metrics</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">mimirtool rules lint rules/</span>
-            <span class="cmd-line">mimirtool rules push --address=http://mimir:8080 --id=tenant1 rules/</span>
-            <span class="cmd-line">mimirtool analyze prometheus --address=http://localhost:9090</span>
+            <span class="cmd-line">mimirtool rules lint rules/*.yml</span>
+            <span class="cmd-line">mimirtool rules load --address=http://mimir:8080 --id=tenant1 rules/*.yml</span>
+            <span class="cmd-line">mimirtool analyze prometheus --address=http://localhost:9090   # needs "analyze grafana/ruler" output first</span>
             <span class="cmd-line">mimirtool analyze rule-file rules/*.yml</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -294,12 +294,12 @@
           <td class="tool-name">vector</td>
           <td class="phase"><span class="badge badge-metrics">metrics</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">vector validate --config vector.toml</span>
-            <span class="cmd-line">vector tap --config vector.toml --component-id my_transform</span>
+            <span class="cmd-line">vector validate vector.toml</span>
+            <span class="cmd-line">vector tap --outputs-of my_transform</span>
             <span class="cmd-line">vector top</span>
-            <span class="cmd-line">vector generate --schema</span>
+            <span class="cmd-line">vector generate-schema</span>
             <span class="cmd-line comment"># test a transform against sample events:</span>
-            <span class="cmd-line">vector test --config vector.toml</span>
+            <span class="cmd-line">vector test vector.toml</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">High-performance observability pipeline: collect, transform, route logs/metrics/traces. <code>tap</code> lets you observe live events through any component. Replaces Logstash with lower overhead.</td>
@@ -312,10 +312,10 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">logcli query '{app="api"} |= "error"'</span>
             <span class="cmd-line">logcli query '{app="api"} | json | status >= 500' --limit=100</span>
-            <span class="cmd-line">logcli query '{namespace="prod"}' --from=2h --to=now --follow</span>
+            <span class="cmd-line">logcli query '{namespace="prod"}' --since=2h --tail</span>
             <span class="cmd-line">logcli labels</span>
             <span class="cmd-line">logcli series '{app=~".+"}'</span>
-            <span class="cmd-line">logcli stats '{app="api"}' --range=1h</span>
+            <span class="cmd-line">logcli stats '{app="api"}' --since=1h</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Loki CLI: query, tail, and explore logs using LogQL without the Grafana UI. <code>labels</code> and <code>series</code> reveal what's actually indexed before writing queries.</td>
@@ -354,10 +354,11 @@
           <td class="phase"><span class="badge badge-traces">traces</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">otel-cli exec --service my-script --name "run backup" -- ./backup.sh</span>
-            <span class="cmd-line">otel-cli span --service deploy --name "terraform apply" --start $(date -u +%s%N)</span>
+            <span class="cmd-line">otel-cli span --service deploy --name "terraform apply" --start $(date -u +%s.%N)</span>
             <span class="cmd-line">otel-cli exec --endpoint http://otel-collector:4317 --name "db migration" -- flyway migrate</span>
             <span class="cmd-line comment"># propagate trace context across shell steps:</span>
-            <span class="cmd-line">eval $(otel-cli span background --service ci --name pipeline)</span>
+            <span class="cmd-line">sock=$(mktemp -d); otel-cli span background --service ci --name pipeline --sockdir $sock &</span>
+            <span class="cmd-line">otel-cli span end --sockdir $sock</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Emit OpenTelemetry spans from shell scripts and CI pipelines. Wraps any command in a trace: makes deploy pipelines, cron jobs, and migrations visible in your tracing backend.</td>
@@ -382,11 +383,11 @@
           <td class="tool-name">pprof (Go)</td>
           <td class="phase"><span class="badge badge-profiling">profiling</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30</span>
+            <span class="cmd-line">go tool pprof 'http://localhost:6060/debug/pprof/profile?seconds=30'</span>
             <span class="cmd-line">go tool pprof http://localhost:6060/debug/pprof/heap</span>
             <span class="cmd-line">go tool pprof -http=:8080 profile.pb.gz</span>
             <span class="cmd-line comment"># inside pprof: top10, web, list &lt;func&gt;, peek &lt;func&gt;</span>
-            <span class="cmd-line">curl -s http://localhost:6060/debug/pprof/goroutine?debug=2 | head -50</span>
+            <span class="cmd-line">curl -s 'http://localhost:6060/debug/pprof/goroutine?debug=2' | head -50</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">CPU, heap, goroutine, and block profiling for Go services. <code>-http</code> opens an interactive flame graph browser. Exposes <code>/debug/pprof</code> in your app with <code>import _ "net/http/pprof"</code>.</td>
@@ -484,7 +485,7 @@
           <td class="phase"><span class="badge badge-incident">incident</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">echo "GET http://localhost:8080/health" | vegeta attack -rate=100 -duration=30s | vegeta report</span>
-            <span class="cmd-line">echo "GET http://localhost:8080/" | vegeta attack -rate=500 -duration=60s | vegeta report -type=hist[0,5ms,10ms,50ms,100ms]</span>
+            <span class="cmd-line">echo "GET http://localhost:8080/" | vegeta attack -rate=500 -duration=60s | vegeta report -type='hist[0,5ms,10ms,50ms,100ms]'</span>
             <span class="cmd-line">echo "GET http://localhost:8080/" | vegeta attack -rate=200 -duration=60s | vegeta plot > plot.html</span>
             <span class="cmd-line">vegeta attack -targets=targets.txt -rate=100 -duration=30s | vegeta encode | vegeta report</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -498,7 +499,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">hey -n 10000 -c 100 http://localhost:8080/</span>
             <span class="cmd-line">hey -z 30s -c 50 -m POST -H "Content-Type: application/json" -d '{"key":"val"}' http://localhost:8080/api</span>
-            <span class="cmd-line">hey -n 1000 -c 10 -o csv http://localhost:8080/ | awk -F, '{print $8}' | sort -n | tail -20</span>
+            <span class="cmd-line">hey -n 1000 -c 10 -o csv http://localhost:8080/ | awk -F, 'NR>1 {print $1}' | sort -n | tail -20</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Quick HTTP benchmarking: simpler than vegeta for ad-hoc load checks. Good for smoke-testing a new deployment or confirming a latency regression before a full load test.</td>

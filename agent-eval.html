@@ -437,7 +437,8 @@
         <td class="technique">Install &amp; first eval<small>AISI / UK Gov: fully open, no SaaS</small></td>
         <td>
           <div class="cmd-block">
-            <span class="cmd-line cmd">pip install inspect-ai --break-system-packages</span>
+            <span class="cmd-line cmd">python3 -m venv .venv &amp;&amp; . .venv/bin/activate</span>
+            <span class="cmd-line cmd">pip install inspect-ai inspect-evals openai</span>
             <span class="cmd-line cmd">inspect eval inspect_evals/mmlu --model openai/gpt-4o</span>
             <span class="cmd-line cmd">inspect eval inspect_evals/mmlu --model ollama/llama3.1</span>
             <span class="cmd-line note"># local model via ollama: no outbound API key needed</span>
@@ -481,9 +482,8 @@
             <span class="cmd-line py"></span>
             <span class="cmd-line py">scorer = model_graded_fact(</span>
             <span class="cmd-line py">    model="ollama/qwen2.5:7b",  # local judge</span>
-            <span class="cmd-line py">    template="Did the agent correctly {criterion}? "
-</span>
-            <span class="cmd-line py">              "Answer CORRECT or INCORRECT only.",</span>
+            <span class="cmd-line py">    template="Task: {question}\nAnswer: {answer}\nCriterion: {criterion}\n"</span>
+            <span class="cmd-line py">             "Did the answer meet it? End with GRADE: C or GRADE: I",</span>
             <span class="cmd-line py">)</span>
             <span class="cmd-line note"># never use the same model as judge and subject</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
@@ -519,9 +519,10 @@
         <td class="technique">pytest-style eval runner<small>LLMTestCase + metrics as classes</small></td>
         <td>
           <div class="cmd-block">
-            <span class="cmd-line cmd">pip install deepeval --break-system-packages</span>
+            <span class="cmd-line cmd">python3 -m venv .venv &amp;&amp; . .venv/bin/activate</span>
+            <span class="cmd-line cmd">pip install deepeval</span>
             <span class="cmd-line py">from deepeval import evaluate</span>
-            <span class="cmd-line py">from deepeval.test_case import LLMTestCase</span>
+            <span class="cmd-line py">from deepeval.test_case import LLMTestCase, ToolCall</span>
             <span class="cmd-line py">from deepeval.metrics import (</span>
             <span class="cmd-line py">    AnswerRelevancyMetric, HallucinationMetric,</span>
             <span class="cmd-line py">    ToolCorrectnessMetric)</span>
@@ -530,12 +531,13 @@
             <span class="cmd-line py">    input="Book a flight to Oslo",</span>
             <span class="cmd-line py">    actual_output=agent_response,</span>
             <span class="cmd-line py">    tools_called=agent_tool_log,</span>
-            <span class="cmd-line py">    expected_tools=["search_flights","book_ticket"])</span>
-            <span class="cmd-line py">evaluate([tc], [ToolCorrectnessMetric()])</span>
+            <span class="cmd-line py">    expected_tools=[ToolCall(name="search_flights"),
+                    ToolCall(name="book_ticket")])</span>
+            <span class="cmd-line py">evaluate([tc], [ToolCorrectnessMetric(should_consider_ordering=True)])</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes"><code>ToolCorrectnessMetric</code> checks tool call sequence: the most useful agent-specific metric here. 50+ built-in metrics; choose ≤5 per run (DeepEval's own advice). SaaS backend optional: results print locally without <code>deepeval login</code>.</td>
+        <td class="notes"><code>ToolCorrectnessMetric</code> compares tools called with tools expected (order only with <code>should_consider_ordering=True</code>): the most useful agent-specific metric here. 50+ built-in metrics; choose ≤5 per run (DeepEval's own advice). SaaS backend optional: results print locally without <code>deepeval login</code>.</td>
       </tr>
 
       <tr data-cat="framework">
@@ -589,14 +591,15 @@
         <td class="technique">Offline experiment run<small>dataset → task → scorer → immutable snapshot</small></td>
         <td>
           <div class="cmd-block">
-            <span class="cmd-line cmd">pip install braintrust autoevals --break-system-packages</span>
+            <span class="cmd-line cmd">python3 -m venv .venv &amp;&amp; . .venv/bin/activate</span>
+            <span class="cmd-line cmd">pip install braintrust autoevals</span>
             <span class="cmd-line py">from braintrust import Eval</span>
             <span class="cmd-line py">from autoevals import Factuality</span>
             <span class="cmd-line py"></span>
             <span class="cmd-line py">Eval("agent-booking",</span>
             <span class="cmd-line py">    data=lambda: [{"input": q, "expected": a}</span>
             <span class="cmd-line py">                  for q, a in test_pairs],</span>
-            <span class="cmd-line py">    task=lambda x: your_agent(x["input"]),</span>
+            <span class="cmd-line py">    task=lambda input: your_agent(input),</span>
             <span class="cmd-line py">    scores=[Factuality],</span>
             <span class="cmd-line py">)</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
@@ -620,7 +623,7 @@
             <span class="cmd-line py">        hyperparameters={"model": "llama3.1:8b", "temp": temp},</span>
             <span class="cmd-line py">        display_config=DisplayConfig(</span>
             <span class="cmd-line py">            results_folder="./evals/temp-sweep"))</span>
-            <span class="cmd-line note"># each run saved as test_run_<timestamp>.json</span>
+            <span class="cmd-line note"># each run saved as test_run_&lt;timestamp&gt;.json</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
@@ -638,15 +641,18 @@
         <td>
           <div class="cmd-block">
             <span class="cmd-line cmd">git clone https://github.com/THUDM/AgentBench</span>
-            <span class="cmd-line cmd">cd AgentBench &amp;&amp; pip install -r requirements.txt \</span>
-            <span class="cmd-line cmd">    --break-system-packages</span>
-            <span class="cmd-line note"># 8 environments: OS bash, DB SQL, KG, HouseHolding,</span>
-            <span class="cmd-line note"># WebArena, WebShop, Mind2Web, AlfWorld</span>
-            <span class="cmd-line cmd">python eval.py --task os --model your-model</span>
+            <span class="cmd-line cmd">cd AgentBench</span>
+            <span class="cmd-line cmd">python3 -m venv .venv &amp;&amp; . .venv/bin/activate</span>
+            <span class="cmd-line cmd">pip install -r requirements.txt</span>
+            <span class="cmd-line note"># 5 containerised tasks: alfworld, dbbench,</span>
+            <span class="cmd-line note"># knowledgegraph, os_interaction, webshop</span>
+            <span class="cmd-line note"># build the task images first (see README)</span>
+            <span class="cmd-line cmd">docker compose -f extra/docker-compose.yml up</span>
+            <span class="cmd-line cmd">python -m src.assigner   # agent set in configs/</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes"><strong>Use as a reference point, not a living tool.</strong> Last substantive commit ~2024. Key finding: most LLMs collapse in real-tool environments vs. chat. OS and DB tasks are the most transferable to internal agent work. Web tasks are noisy and environment-fragile.</td>
+        <td class="notes"><strong>Use as a reference point, not a living tool.</strong> The repo moved to a function-calling version (AgentBench FC) in late 2025; older results are not comparable. Key finding: most LLMs collapse in real-tool environments vs. chat. OS and DB tasks are the most transferable to internal agent work. Web tasks are noisy and environment-fragile.</td>
       </tr>
 
       <tr data-cat="benchmark">
@@ -655,7 +661,7 @@
         <td class="technique">Red-flag checklist from results<small>what AgentBench failure tells you</small></td>
         <td>
           <div class="cmd-block">
-            <span class="cmd-line warn"># common failure modes (from paper):</span>
+            <span class="cmd-line warn"># failure modes to look for:</span>
             <span class="cmd-line warn">1. hallucinated tool outputs: model assumes success</span>
             <span class="cmd-line warn">2. lost state after 5+ turns: context degrades</span>
             <span class="cmd-line warn">3. retry loop: no exit condition on tool failure</span>
@@ -804,16 +810,17 @@
         <td class="technique">Tool call sequence validation<small>expected vs actual call order</small></td>
         <td>
           <div class="cmd-block">
-            <span class="cmd-line py">from deepeval.metrics import ToolCorrectnessMetric</span>
+            <span class="cmd-line py">from deepeval.metrics import ToolCorrectnessMetric
+from deepeval.test_case import LLMTestCase, ToolCall</span>
             <span class="cmd-line py"></span>
             <span class="cmd-line py">tc = LLMTestCase(</span>
             <span class="cmd-line py">    input="Book cheapest flight Oslo→Berlin 15 June",</span>
             <span class="cmd-line py">    actual_output=agent.last_response,</span>
             <span class="cmd-line py">    tools_called=agent.tool_log,          # actual</span>
             <span class="cmd-line py">    expected_tools=[                       # required</span>
-            <span class="cmd-line py">        "search_flights",</span>
-            <span class="cmd-line py">        "compare_prices",</span>
-            <span class="cmd-line py">        "book_ticket"])</span>
+            <span class="cmd-line py">        ToolCall(name="search_flights"),</span>
+            <span class="cmd-line py">        ToolCall(name="compare_prices"),</span>
+            <span class="cmd-line py">        ToolCall(name="book_ticket")])</span>
             <span class="cmd-line note"># order matters: booking before searching = wrong</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
@@ -828,9 +835,8 @@
         <td>
           <div class="cmd-block">
             <span class="cmd-line note"># build test set from repos with known correct outputs:</span>
-            <span class="cmd-line cmd">gh repo list org --json name,url \</span>
-            <span class="cmd-line cmd">  | jq '.[] | .url' \</span>
-            <span class="cmd-line cmd">  | xargs -I{} gh api {}/contents/.github/workflows</span>
+            <span class="cmd-line cmd">gh repo list org --json nameWithOwner -q '.[].nameWithOwner' \</span>
+            <span class="cmd-line cmd">  | xargs -I{} gh api repos/{}/contents/.github/workflows</span>
             <span class="cmd-line note"># existing pipelines = ground truth for CI/CD agent</span>
             <span class="cmd-line note"># run agent on the same repos, diff the YAML output</span>
             <span class="cmd-line py">diff expected_workflow.yml agent_output.yml</span>
@@ -855,7 +861,7 @@
             <span class="cmd-line py">    return 1.0 - math.comb(n-c, k) / math.comb(n, k)</span>
             <span class="cmd-line py"></span>
             <span class="cmd-line py">pass_at_1  = pass_at_k(n=10, c=7, k=1)   # 0.7</span>
-            <span class="cmd-line py">pass_at_3  = pass_at_k(n=10, c=7, k=3)   # 0.917</span>
+            <span class="cmd-line py">pass_at_3  = pass_at_k(n=10, c=7, k=3)   # 0.992</span>
             <span class="cmd-line note"># τ²-Bench uses 4 trials per task for the same reason</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
@@ -942,15 +948,17 @@
         <td class="technique">Trajectory eval with Inspect<small>custom scorer over full turn history</small></td>
         <td>
           <div class="cmd-block">
-            <span class="cmd-line py">from inspect_ai.scorer import scorer, Score, CORRECT, INCORRECT</span>
+            <span class="cmd-line py">from inspect_ai.scorer import (scorer, accuracy, Score,
+                               CORRECT, INCORRECT)</span>
             <span class="cmd-line py"></span>
             <span class="cmd-line py">@scorer(metrics=[accuracy()])</span>
             <span class="cmd-line py">def tool_order_scorer():</span>
             <span class="cmd-line py">    async def score(state, target):</span>
-            <span class="cmd-line py">        calls = [m.tool for m in state.messages</span>
-            <span class="cmd-line py">                 if hasattr(m, 'tool')]</span>
+            <span class="cmd-line py">        calls = iter([c.function for m in state.messages</span>
+            <span class="cmd-line py">                      if m.role == "assistant"</span>
+            <span class="cmd-line py">                      for c in (m.tool_calls or [])])</span>
             <span class="cmd-line py">        expected = target.text.split(",")</span>
-            <span class="cmd-line py">        ok = all(e in calls for e in expected)</span>
+            <span class="cmd-line py">        ok = all(e in calls for e in expected)  # in order</span>
             <span class="cmd-line py">        return Score(value=CORRECT if ok else INCORRECT)</span>
             <span class="cmd-line py">    return score</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
@@ -1011,7 +1019,8 @@
         <td class="technique">Self-hosted trace store<small>JSONL + DuckDB: no SaaS needed</small></td>
         <td>
           <div class="cmd-block">
-            <span class="cmd-line cmd">pip install duckdb --break-system-packages</span>
+            <span class="cmd-line cmd">python3 -m venv .venv &amp;&amp; . .venv/bin/activate</span>
+            <span class="cmd-line cmd">pip install duckdb</span>
             <span class="cmd-line py">import duckdb, json, pathlib</span>
             <span class="cmd-line py"></span>
             <span class="cmd-line py"># write traces as JSONL</span>
@@ -1027,7 +1036,7 @@
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
-        <td class="notes">JSONL + DuckDB is the self-hosted alternative to Braintrust's trace store. No schema migrations, appends are atomic, SQL queries on raw JSON. Sufficient for teams that don't need real-time dashboards. Add a weekly cron to compute summary stats and alert on regression.</td>
+        <td class="notes">JSONL + DuckDB is the self-hosted alternative to Braintrust's trace store. No schema migrations, appends are cheap, SQL queries on raw JSON. Sufficient for teams that don't need real-time dashboards. Add a weekly cron to compute summary stats and alert on regression.</td>
       </tr>
 
       <tr data-cat="online">
@@ -1162,7 +1171,7 @@
             <span class="cmd-line py">print(np.std(scores_4trials))  # 0.27: still noisy</span>
             <span class="cmd-line py"></span>
             <span class="cmd-line note"># τ²-Bench recommendation: 4 trials minimum</span>
-            <span class="cmd-line note"># SWE-bench uses 3; HumanEval reports pass@1 with n=20</span>
+            <span class="cmd-line note"># report the trial count next to every score</span>
             <button class="copy-btn" onclick="copyBlock(this)">copy</button>
           </div>
         </td>
@@ -1199,7 +1208,7 @@
 </main>
 
 <footer>
-  ops://cheatsheets: <a href="https://inspect.aisi.org.uk" target="_blank" rel="noopener">Inspect AI (AISI)</a>, <a href="https://deepeval.com/docs" target="_blank" rel="noopener">DeepEval</a>, <a href="https://www.braintrust.dev/docs/evaluate" target="_blank" rel="noopener">Braintrust</a>, <a href="https://github.com/THUDM/AgentBench" target="_blank" rel="noopener">AgentBench</a>, <a href="https://github.com/sierra-research/tau2-bench" target="_blank" rel="noopener">τ²-Bench</a>, <a href="https://amd-gaia.ai/docs/eval" target="_blank" rel="noopener"><abbr>GAIA</abbr> (AMD)</a>
+  ops://cheatsheets: <a href="https://inspect.aisi.org.uk" target="_blank" rel="noopener">Inspect AI (AISI)</a>, <a href="https://deepeval.com/docs/getting-started" target="_blank" rel="noopener">DeepEval</a>, <a href="https://www.braintrust.dev/docs/evaluate" target="_blank" rel="noopener">Braintrust</a>, <a href="https://github.com/THUDM/AgentBench" target="_blank" rel="noopener">AgentBench</a>, <a href="https://github.com/sierra-research/tau2-bench" target="_blank" rel="noopener">τ²-Bench</a>, <a href="https://amd-gaia.ai/docs/eval" target="_blank" rel="noopener"><abbr>GAIA</abbr> (AMD)</a>
 </footer>
 
 <script>

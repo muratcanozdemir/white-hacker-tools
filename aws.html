@@ -474,7 +474,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">aws ecs list-clusters --query 'clusterArns[]' --output text</span>
             <span class="cmd-line">aws ecs describe-services --cluster mycluster --services myservice --query 'services[0].{Status:status,Running:runningCount,Desired:desiredCount,Pending:pendingCount}'</span>
-            <span class="cmd-line">aws ecs list-tasks --cluster mycluster --service-name myservice --query 'taskArns' --output text | xargs aws ecs describe-tasks --cluster mycluster --tasks --query 'tasks[].{ID:taskArn,Status:lastStatus,Health:healthStatus}'</span>
+            <span class="cmd-line">aws ecs list-tasks --cluster mycluster --service-name myservice --query 'taskArns' --output text | xargs aws ecs describe-tasks --cluster mycluster --query 'tasks[].{ID:taskArn,Status:lastStatus,Health:healthStatus}' --tasks</span>
             <span class="cmd-line">aws ecs execute-command --cluster mycluster --task &lt;task-id&gt; --container mycontainer --command "/bin/sh" --interactive</span>
             <span class="cmd-line">aws ecs update-service --cluster mycluster --service myservice --force-new-deployment</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -546,7 +546,7 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">aws ec2 describe-snapshots --owner-ids self --query 'Snapshots[].{ID:SnapshotId,Size:VolumeSize,State:State,Date:StartTime,Desc:Description}' --output table</span>
             <span class="cmd-line">aws ec2 create-snapshot --volume-id vol-1234567890abcdef0 --description "pre-migration $(date +%Y%m%d)"</span>
-            <span class="cmd-line">aws ec2 describe-snapshots --owner-ids self --query 'Snapshots[?StartTime<=`2024-01-01`].SnapshotId' --output text | xargs -I{} aws ec2 delete-snapshot --snapshot-id {}</span>
+            <span class="cmd-line">aws ec2 describe-snapshots --owner-ids self --query 'Snapshots[?StartTime<=`2024-01-01`].SnapshotId' --output text | xargs -n1 aws ec2 delete-snapshot --dry-run --snapshot-id</span>
             <span class="cmd-line">aws ec2 copy-snapshot --source-region us-east-1 --source-snapshot-id snap-1234 --region eu-west-1 --description "cross-region copy"</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -655,7 +655,7 @@
           <td class="phase"><span class="badge badge-obs">observability</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">aws cloudwatch describe-alarms --state-value ALARM --query 'MetricAlarms[].{Name:AlarmName,Reason:StateReason,Metric:MetricName}' --output table</span>
-            <span class="cmd-line">aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUUtilization --dimensions Name=InstanceId,Value=i-1234567890abcdef0 --start-time $(date -u -v-1H +%Y-%m-%dT%H:%M:%S) --end-time $(date -u +%Y-%m-%dT%H:%M:%S) --period 300 --statistics Average --query 'Datapoints[].{Time:Timestamp,CPU:Average}' --output table</span>
+            <span class="cmd-line">aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUUtilization --dimensions Name=InstanceId,Value=i-1234567890abcdef0 --start-time $(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%S) --end-time $(date -u +%Y-%m-%dT%H:%M:%S) --period 300 --statistics Average --query 'Datapoints[].{Time:Timestamp,CPU:Average}' --output table</span>
             <span class="cmd-line">aws cloudwatch set-alarm-state --alarm-name MyAlarm --state-value ALARM --state-reason "manual test"</span>
             <span class="cmd-line">aws cloudwatch list-metrics --namespace AWS/RDS --query 'Metrics[].MetricName' --output text | tr '\t' '\n' | sort -u</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -683,7 +683,7 @@
           <td class="phase"><span class="badge badge-data">data / platform</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">aws sns list-topics --query 'Topics[].TopicArn' --output text | tr '\t' '\n'</span>
-            <span class="cmd-line">aws sns publish --topic-arn arn:aws:sns:eu-west-1:123:mytopic --message '{"type":"test","payload":"hello"}' --message-structure raw</span>
+            <span class="cmd-line">aws sns publish --topic-arn arn:aws:sns:eu-west-1:123:mytopic --message '{"type":"test","payload":"hello"}'</span>
             <span class="cmd-line">aws sns list-subscriptions-by-topic --topic-arn &lt;arn&gt; --query 'Subscriptions[].{Protocol:Protocol,Endpoint:Endpoint,Status:SubscriptionArn}'</span>
             <span class="cmd-line">aws sns get-topic-attributes --topic-arn &lt;arn&gt; --query 'Attributes.{Policy:Policy,DisplayName:DisplayName}'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>

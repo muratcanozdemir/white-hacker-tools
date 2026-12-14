@@ -157,7 +157,7 @@
 <header>
   <div class="header-inner">
     <div>
-      <p class="prompt">anypoint-cli runtime-mgr application list --environment Production</p>
+      <p class="prompt">anypoint-cli runtime-mgr cloudhub-application list --environment Production</p>
       <h1>MuleSoft<br><span>Production Surface</span></h1>
       <p class="subtitle">anypoint-cli for interactive ops and environment promotion. Mule Maven Plugin for reproducible CI/CD deployments. Two tools, one pipeline.</p>
     </div>
@@ -179,11 +179,11 @@
     <div class="pinned-grid">
       <div class="pinned-cell">
         <div class="pinned-label">anypoint-cli auth</div>
-        <span class="cmd-line">anypoint-cli --client_id $CLIENT_ID --client_secret $CLIENT_SECRET runtime-mgr application list</span>
-        <span class="cmd-line">anypoint-cli conf set username me@example.com</span>
-        <span class="cmd-line">anypoint-cli conf set environment Production</span>
-        <span class="cmd-line">anypoint-cli conf set organization MyOrg</span>
-        <span class="cmd-line comment"># conf stored in ~/.anypoint/credentials</span>
+        <span class="cmd-line">anypoint-cli --client_id $CLIENT_ID --client_secret $CLIENT_SECRET runtime-mgr cloudhub-application list</span>
+        <span class="cmd-line">export ANYPOINT_USERNAME=me ANYPOINT_PASSWORD=...</span>
+        <span class="cmd-line">export ANYPOINT_ENV=Production ANYPOINT_ORG=MyOrg</span>
+        <span class="cmd-line">anypoint-cli use environment Sandbox   # inside the interactive shell</span>
+        <span class="cmd-line comment"># or a JSON profile in ~/.anypoint/credentials</span>
       </div>
       <div class="pinned-cell">
         <div class="pinned-label">Maven plugin auth (CI)</div>
@@ -206,8 +206,8 @@
       </div>
       <div class="pinned-cell">
         <div class="pinned-label">environments</div>
-        <span class="cmd-line">anypoint-cli runtime-mgr application list --environment Sandbox</span>
-        <span class="cmd-line">anypoint-cli runtime-mgr application list --environment Production</span>
+        <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application list --environment Sandbox</span>
+        <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application list --environment Production</span>
         <span class="cmd-line comment"># --environment must match exactly (case-sensitive)</span>
         <span class="cmd-line comment"># environments defined in Anypoint Platform Access Mgmt</span>
         <span class="cmd-line">anypoint-cli account environment list</span>
@@ -240,10 +240,9 @@
           <td class="tool-name">app list / status</td>
           <td class="phase"><span class="badge badge-deploy">deploy</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">anypoint-cli runtime-mgr application list --environment Production --output table</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application describe --environment Production myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application status --environment Production myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application list --environment Production --output json | jq '.[] | select(.status != "STARTED") | {name,status}'</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application list --environment Production --output table</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application describe --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application list --environment Production --output json | jq '.[] | select(.status != "STARTED") | {name,status}'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">First commands during an incident: surfaces which apps are not STARTED. <code>describe</code> shows full deployment config including worker size, region, and environment variables (values masked). The jq filter on JSON output surfaces unhealthy apps across the entire environment in one call.</td>
@@ -253,37 +252,32 @@
           <td class="tool-name">deploy + undeploy</td>
           <td class="phase"><span class="badge badge-deploy">deploy</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">anypoint-cli runtime-mgr application deploy --environment Sandbox \
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application deploy --environment Sandbox \
   --runtime 4.6.0 \
   --workers 1 \
   --workerSize 0.1 \
   myapp ./target/myapp-1.0.0-mule-application.jar</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application modify --environment Production \
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application modify --environment Production \
   --workers 2 myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application stop --environment Production myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application undeploy --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application stop --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application delete --environment Production myapp</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Use <code>modify</code> to scale workers without redeploying: fastest response to a traffic event. <code>stop</code> halts the app but preserves the deployment config; <code>undeploy</code> removes it entirely. In practice, production deploys should go through the Maven plugin for reproducibility. Use <code>anypoint-cli deploy</code> for hotfixes only.</td>
+          <td class="usecase">Use <code>modify</code> to scale workers without redeploying: fastest response to a traffic event. <code>stop</code> halts the app but preserves the deployment config; <code>delete</code> removes it entirely. These commands are for the v3 CLI; Anypoint CLI v4 uses different syntax. In practice, production deploys should go through the Maven plugin for reproducibility. Use <code>anypoint-cli deploy</code> for hotfixes only.</td>
         </tr>
 
         <tr data-cat="deploy">
           <td class="tool-name">environment promotion</td>
           <td class="phase"><span class="badge badge-deploy">deploy</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">anypoint-cli runtime-mgr application download-artifact --environment Staging myapp ./myapp-staging.jar</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application deploy --environment Production \
-  --runtime 4.6.0 \
-  --workers 2 \
-  --workerSize 0.2 \
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application copy MyOrg:Staging/myapp MyOrg:Production/myapp-prod \
   --property env:production \
-  --property db.url:$PROD_DB_URL \
-  myapp ./myapp-staging.jar</span>
+  --property db.url:$PROD_DB_URL</span>
             <span class="cmd-line comment"># promote the same artifact, not a rebuild</span>
             <span class="cmd-line comment"># environment-specific config via --property, not embedded in jar</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Promotion pattern: download the artifact that passed QA from Staging, deploy the same JAR to Production with production-specific properties. This guarantees the artifact tested is the one deployed. Never rebuild for promotion. Store environment-specific config as <code>--property</code> flags or in Anypoint Secrets Manager, never in the JAR.</td>
+          <td class="usecase">Promotion pattern: <code>copy</code> takes the application that passed QA in Staging to Production, with production-specific properties. This guarantees the artifact tested is the one deployed. Never rebuild for promotion. Store environment-specific config as <code>--property</code> flags or in Anypoint Secrets Manager, never in the JAR.</td>
         </tr>
 
         <!-- CI/CD -->
@@ -368,12 +362,12 @@
             <span class="conf">  &lt;server&gt;</span>
             <span class="conf">    &lt;id&gt;anypoint-exchange-v3&lt;/id&gt;</span>
             <span class="conf">    &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
-            <span class="conf">    &lt;password&gt;${CLIENT_ID}~?~${CLIENT_SECRET}&lt;/password&gt;</span>
+            <span class="conf">    &lt;password&gt;${env.CLIENT_ID}~?~${env.CLIENT_SECRET}&lt;/password&gt;</span>
             <span class="conf">  &lt;/server&gt;</span>
             <span class="conf">  &lt;server&gt;</span>
             <span class="conf">    &lt;id&gt;MuleRepository&lt;/id&gt;</span>
             <span class="conf">    &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
-            <span class="conf">    &lt;password&gt;${CLIENT_ID}~?~${CLIENT_SECRET}&lt;/password&gt;</span>
+            <span class="conf">    &lt;password&gt;${env.CLIENT_ID}~?~${env.CLIENT_SECRET}&lt;/password&gt;</span>
             <span class="conf">  &lt;/server&gt;</span>
             <span class="conf">&lt;/servers&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -399,8 +393,8 @@
           <td class="phase"><span class="badge badge-api">api manager</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">anypoint-cli api-mgr policy list --environment Production &lt;api-id&gt;</span>
-            <span class="cmd-line">anypoint-cli api-mgr policy apply --environment Production &lt;api-id&gt; \
-  --policyId rate-limiting-sla \
+            <span class="cmd-line">anypoint-cli api-mgr policy apply --environment Production &lt;api-id&gt; rate-limiting-sla \
+  --policyVersion &lt;version&gt; \
   --config '{"rateLimits":[{"maximumRequests":100,"timePeriodInMilliseconds":60000}]}'</span>
             <span class="cmd-line">anypoint-cli api-mgr policy disable --environment Production &lt;api-id&gt; &lt;policy-id&gt;</span>
             <span class="cmd-line">anypoint-cli api-mgr policy remove --environment Production &lt;api-id&gt; &lt;policy-id&gt;</span>
@@ -415,11 +409,10 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">anypoint-cli api-mgr tier list --environment Production &lt;api-id&gt;</span>
             <span class="cmd-line">anypoint-cli api-mgr contract list --environment Production &lt;api-id&gt;</span>
-            <span class="cmd-line">anypoint-cli api-mgr contract revoke --environment Production &lt;api-id&gt; &lt;contract-id&gt;</span>
-            <span class="cmd-line">anypoint-cli api-mgr contract approve --environment Production &lt;api-id&gt; &lt;contract-id&gt;</span>
+            <span class="cmd-line">anypoint-cli api-mgr contract delete --environment Production &lt;api-id&gt; &lt;client-id&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Contracts link consumer apps to API SLA tiers: revoking a contract immediately stops the consumer's API key from working. Contract list shows pending approval requests: if clients report access issues, check for contracts stuck in PENDING state. Approval/revocation takes effect without redeployment.</td>
+          <td class="usecase">Contracts link consumer apps to API SLA tiers: deleting one stops that client using the API. The v3 CLI can only list and delete contracts; approve or revoke pending requests in API Manager. If clients report access issues, check for contracts stuck in PENDING state.</td>
         </tr>
 
         <!-- RUNTIME -->
@@ -444,12 +437,12 @@
           <td class="tool-name">app restart + modify</td>
           <td class="phase"><span class="badge badge-runtime">runtime</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">anypoint-cli runtime-mgr application restart --environment Production myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application start --environment Production myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application stop --environment Production myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application modify --environment Production \
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application restart --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application start --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application stop --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application modify --environment Production \
   --workers 3 myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application modify --environment Production \
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application modify --environment Production \
   --property db.url:$NEW_URL myapp</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -481,30 +474,25 @@
           <td class="tool-name">application logs</td>
           <td class="phase"><span class="badge badge-obs">observability</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">anypoint-cli runtime-mgr application tail-log --environment Production myapp</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application download-log --environment Production myapp ./myapp.log</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr application list-log --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application tail-logs --environment Production myapp</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-application download-logs --environment Production myapp ./logs/</span>
             <span class="cmd-line comment"># filter downloaded log for errors:</span>
-            <span class="cmd-line">grep -E "ERROR|WARN|Exception" ./myapp.log | tail -50</span>
+            <span class="cmd-line">grep -rhE "ERROR|WARN|Exception" ./logs/ | tail -50</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>tail-log</code> streams live logs: the first step during an incident. <code>download-log</code> retrieves the full log file for offline analysis. Log retention on CloudHub is 30 days; download before investigating old incidents. For structured log analysis at scale, forward to an external log aggregator (Splunk, ELK) via the Cloudhub log appender.</td>
+          <td class="usecase"><code>tail-logs</code> streams live logs: the first step during an incident. <code>download-logs</code> retrieves the log files for offline analysis. Log retention on CloudHub is 30 days; download before investigating old incidents. For structured log analysis at scale, forward to an external log aggregator (Splunk, ELK) via the Cloudhub log appender.</td>
         </tr>
 
         <tr data-cat="obs">
           <td class="tool-name">alerts + monitoring</td>
           <td class="phase"><span class="badge badge-obs">observability</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">anypoint-cli runtime-mgr alert list --environment Production</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr alert describe --environment Production &lt;alert-id&gt;</span>
-            <span class="cmd-line">anypoint-cli runtime-mgr alert create --environment Production \
-  --name "App down" \
-  --condition application-not-responding \
-  --application myapp \
-  --email ops@example.com</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-alert list --environment Production</span>
+            <span class="cmd-line">anypoint-cli runtime-mgr cloudhub-alert-history describe --environment Production &lt;alert-name&gt;</span>
+            <span class="cmd-line comment"># create CloudHub alerts in Runtime Manager: the CLI cannot</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Alert conditions: <code>application-not-responding</code>, <code>cpu-usage</code>, <code>memory-usage</code>, <code>worker-not-responding</code>. List alerts to confirm monitoring is configured before taking an app to production. It's common to discover no alerts are set up until the first outage. Email is the minimum; hook into PagerDuty via webhook in the alert config.</td>
+          <td class="usecase">Alert conditions: <code>application-not-responding</code>, <code>cpu-usage</code>, <code>memory-usage</code>, <code>worker-not-responding</code>. List alerts to confirm monitoring is configured before taking an app to production. It's common to discover no alerts are set up until the first outage. Email is the minimum; route it into your paging tool.</td>
         </tr>
 
         <!-- GOVERNANCE -->
@@ -514,10 +502,8 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">anypoint-cli exchange asset list --output table</span>
             <span class="cmd-line">anypoint-cli exchange asset describe &lt;group-id&gt;/&lt;asset-id&gt;/&lt;version&gt;</span>
-            <span class="cmd-line">anypoint-cli exchange asset upload --name "My API" \
-  --version 1.0.0 \
-  --type rest-api \
-  --file ./my-api.raml</span>
+            <span class="cmd-line">anypoint-cli exchange asset upload &lt;group-id&gt;/my-api/1.0.0 ./my-api.zip \
+  --name "My API" --classifier raml --apiVersion v1 --mainFile my-api.raml</span>
             <span class="cmd-line">anypoint-cli exchange asset deprecate &lt;group-id&gt;/&lt;asset-id&gt;/&lt;version&gt;</span>
             <span class="cmd-line">anypoint-cli exchange asset delete &lt;group-id&gt;/&lt;asset-id&gt;/&lt;version&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -548,7 +534,7 @@
   </div>
 </main>
 <footer>
-  ops://cheatsheets: <a href="https://docs.mulesoft.com/anypoint-cli/latest/" target="_blank" rel="noopener">anypoint-cli docs</a>, <a href="https://docs.mulesoft.com/mule-maven-plugin/latest/" target="_blank" rel="noopener">Mule Maven Plugin</a>, <a href="https://docs.mulesoft.com/gateway/latest/" target="_blank" rel="noopener">Flex Gateway</a>
+  ops://cheatsheets: <a href="https://docs.mulesoft.com/anypoint-cli/latest/" target="_blank" rel="noopener">anypoint-cli docs</a>, <a href="https://docs.mulesoft.com/mule-runtime/latest/mmp-concept" target="_blank" rel="noopener">Mule Maven Plugin</a>, <a href="https://docs.mulesoft.com/gateway/latest/" target="_blank" rel="noopener">Flex Gateway</a>
 </footer>
 <script>
 (function () {

@@ -443,7 +443,7 @@
     <tr data-cat="operator">
       <td><span class="badge badge-operator">operator</span></td>
       <td class="tool-name">spark-operator</td>
-      <td class="usecase">GoogleCloudPlatform/spark-on-k8s-operator. The least-bad option for managing SparkApplication CRDs. Handles submission, monitoring, restart. Helm install.</td>
+      <td class="usecase">kubeflow/spark-operator (formerly GoogleCloudPlatform/spark-on-k8s-operator). The least-bad option for managing SparkApplication CRDs. Handles submission, monitoring, restart. Helm install.</td>
       <td><div class="cmd-block"><button class="copy-btn" onclick="copyAll(this)">copy</button>
 <span class="cmd-line">helm repo add spark-operator \</span>
 <span class="cmd-line">  https://kubeflow.github.io/spark-operator</span>
@@ -451,7 +451,7 @@
 <span class="cmd-line">  spark-operator/spark-operator \</span>
 <span class="cmd-line">  --namespace spark-operator \</span>
 <span class="cmd-line">  --create-namespace \</span>
-<span class="cmd-line">  --set webhook.enable=true</span>
+<span class="cmd-line">  --set webhook.enable=true --set "spark.jobNamespaces={spark-jobs}" --set controller.batchScheduler.enable=true</span>
 </div></td>
     </tr>
 
@@ -464,12 +464,15 @@
 <span class="cmd-line">kind: SparkApplication</span>
 <span class="cmd-line">metadata:</span>
 <span class="cmd-line">  name: etl-merge</span>
+<span class="cmd-line">  namespace: spark-jobs</span>
 <span class="cmd-line">spec:</span>
 <span class="cmd-line">  type: Python</span>
-<span class="cmd-line">  mode: cluster</span>
+<span class="cmd-line">  mode: cluster
+  sparkVersion: 3.5.3</span>
 <span class="cmd-line">  image: registry/spark-py:3.5.3</span>
 <span class="cmd-line">  mainApplicationFile: local:///app/merge.py</span>
 <span class="cmd-line">  driver:</span>
+<span class="cmd-line">    serviceAccount: spark-operator-spark</span>
 <span class="cmd-line">    cores: 2</span>
 <span class="cmd-line">    memory: "4g"</span>
 <span class="cmd-line">  executor:</span>
@@ -477,13 +480,13 @@
 <span class="cmd-line">    cores: 4</span>
 <span class="cmd-line">    memory: "32g"</span>
 <span class="cmd-line">    memoryOverhead: "10g"</span>
+<span class="cmd-line">    tolerations:</span>
+<span class="cmd-line">    - key: spark-only</span>
+<span class="cmd-line">      operator: Equal</span>
+<span class="cmd-line">      value: "true"</span>
+<span class="cmd-line">      effect: NoSchedule</span>
 <span class="cmd-line">  nodeSelector:</span>
 <span class="cmd-line">    spark-role: executor</span>
-<span class="cmd-line">  tolerations:</span>
-<span class="cmd-line">  - key: spark-only</span>
-<span class="cmd-line">    operator: Equal</span>
-<span class="cmd-line">    value: "true"</span>
-<span class="cmd-line">    effect: NoSchedule</span>
 </div></td>
     </tr>
 
@@ -516,6 +519,8 @@
 <span class="cmd-line">  selector:</span>
 <span class="cmd-line">    matchLabels: { app: spark-prepull }</span>
 <span class="cmd-line">  template:</span>
+<span class="cmd-line">    metadata:</span>
+<span class="cmd-line">      labels: { app: spark-prepull }</span>
 <span class="cmd-line">    spec:</span>
 <span class="cmd-line">      nodeSelector:</span>
 <span class="cmd-line">        spark-role: executor</span>
@@ -533,7 +538,7 @@
     <tr data-cat="tuning">
       <td><span class="badge badge-tuning">tuning</span></td>
       <td class="tool-name">Memory layout</td>
-      <td class="usecase">JVM memory vs cgroup limits: the #1 source of OOMKilled pods. Spark requests (memory + memoryOverhead). K8s limit = that sum. JVM doesn't respect cgroups cleanly. <span class="scar">scar</span> Default overhead (0.1) is a joke for PySpark: Arrow, off-heap, Python workers all live in overhead.</td>
+      <td class="usecase">JVM memory vs cgroup limits: the #1 source of OOMKilled pods. Spark requests (memory + memoryOverhead). K8s limit = that sum. JVM doesn't respect cgroups cleanly. <span class="scar">scar</span> The default overhead factor (0.1 for JVM jobs, 0.4 for Python on K8s) is often too low for PySpark: Arrow, off-heap, Python workers all live in overhead.</td>
       <td><div class="cmd-block"><button class="copy-btn" onclick="copyAll(this)">copy</button>
 <span class="cmd-line comment"># The real formula:</span>
 <span class="cmd-line comment"># K8s limit = spark.executor.memory</span>
@@ -630,20 +635,20 @@
     <tr data-cat="storage">
       <td><span class="badge badge-storage">storage</span></td>
       <td class="tool-name">Shuffle dirs</td>
-      <td class="usecase">Where shuffle spill goes determines everything. Multiple paths = parallel I/O. Local NVMe &gt; emptyDir &gt; hostPath &gt; network PVC. <span class="scar">scar</span> On VMs sharing physical disks, 20 executors hammering shuffle I/O simultaneously saturates the hypervisor's I/O scheduler.</td>
+      <td class="usecase">Where shuffle spill goes determines everything. On Kubernetes, name the volume <code>spark-local-dir-*</code> so Spark uses it: <code>spark.local.dir</code> is overridden there. Multiple paths = parallel I/O. Local NVMe &gt; emptyDir &gt; hostPath &gt; network PVC. <span class="scar">scar</span> On VMs sharing physical disks, 20 executors hammering shuffle I/O simultaneously saturates the hypervisor's I/O scheduler.</td>
       <td><div class="cmd-block"><button class="copy-btn" onclick="copyAll(this)">copy</button>
 <span class="cmd-line comment"># multiple dirs = round-robin spill I/O</span>
 <span class="cmd-line">spark.local.dir  /mnt/scratch0,/mnt/scratch1</span>
 <span class="cmd-line comment"># in SparkApplication CRD:</span>
 <span class="cmd-line">spec:</span>
 <span class="cmd-line">  volumes:</span>
-<span class="cmd-line">  - name: scratch0</span>
+<span class="cmd-line">  - name: spark-local-dir-1</span>
 <span class="cmd-line">    hostPath:</span>
 <span class="cmd-line">      path: /data/spark-scratch</span>
 <span class="cmd-line">      type: DirectoryOrCreate</span>
 <span class="cmd-line">  executor:</span>
 <span class="cmd-line">    volumeMounts:</span>
-<span class="cmd-line">    - name: scratch0</span>
+<span class="cmd-line">    - name: spark-local-dir-1</span>
 <span class="cmd-line">      mountPath: /mnt/scratch0</span>
 </div></td>
     </tr>
@@ -673,7 +678,7 @@
 <span class="cmd-line">spark.sql.parquet.filterPushdown      true</span>
 <span class="cmd-line comment"># row group size: larger = fewer seeks,</span>
 <span class="cmd-line comment"># but less granular predicate pushdown</span>
-<span class="cmd-line">spark.sql.parquet.rowGroupSize.bytes  134217728</span>
+<span class="cmd-line">spark.hadoop.parquet.block.size  134217728</span>
 <span class="cmd-line comment"># 128MB: good default for large tables</span>
 </div></td>
     </tr>
@@ -793,7 +798,7 @@
 <span class="cmd-line comment"># live driver logs</span>
 <span class="cmd-line">kubectl logs -f -n spark-jobs \</span>
 <span class="cmd-line">  &lt;app-name&gt;-driver</span>
-<span class="cmd-line comment"># if driver pod is gone:</span>
+<span class="cmd-line comment"># if the driver container restarted:</span>
 <span class="cmd-line">kubectl logs -n spark-jobs \</span>
 <span class="cmd-line">  --previous &lt;app-name&gt;-driver</span>
 <span class="cmd-line comment"># or use history server if event logs</span>

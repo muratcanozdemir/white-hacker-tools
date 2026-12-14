@@ -232,21 +232,21 @@
             <span class="cmd-line">doctl compute droplet get &lt;id&gt;</span>
             <span class="cmd-line">doctl compute droplet list --tag-name env:prod --format ID,Name,PublicIPv4</span>
             <span class="cmd-line">doctl compute droplet neighbors &lt;id&gt;</span>
-            <span class="cmd-line">doctl compute droplet backups list &lt;id&gt;</span>
+            <span class="cmd-line">doctl compute droplet backups &lt;id&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>--tag-name</code> filters by tag: the correct way to target a fleet of droplets rather than hardcoding IDs. <code>neighbors</code> lists droplets on the same physical host: useful before taking a snapshot (avoids co-located droplet I/O contention). Tags are applied at creation; doing this in Terraform keeps them consistent.</td>
+          <td class="usecase"><code>--tag-name</code> filters by tag: the correct way to target a fleet of droplets rather than hardcoding IDs. <code>neighbors</code> lists your droplets that share physical hardware: check it when redundant nodes must not share a host. Tags are applied at creation; doing this in Terraform keeps them consistent.</td>
         </tr>
 
         <tr data-cat="droplet">
           <td class="tool-name">droplet actions</td>
           <td class="phase"><span class="badge badge-droplet">droplets</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">doctl compute droplet-action power-off --droplet-id &lt;id&gt; --wait</span>
-            <span class="cmd-line">doctl compute droplet-action power-on --droplet-id &lt;id&gt; --wait</span>
-            <span class="cmd-line">doctl compute droplet-action reboot --droplet-id &lt;id&gt; --wait</span>
-            <span class="cmd-line">doctl compute droplet-action snapshot --droplet-id &lt;id&gt; --snapshot-name myapp-$(date +%Y%m%d) --wait</span>
-            <span class="cmd-line">doctl compute droplet-action resize --droplet-id &lt;id&gt; --size s-4vcpu-8gb --resize-disk=false --wait</span>
+            <span class="cmd-line">doctl compute droplet-action power-off &lt;id&gt; --wait</span>
+            <span class="cmd-line">doctl compute droplet-action power-on &lt;id&gt; --wait</span>
+            <span class="cmd-line">doctl compute droplet-action reboot &lt;id&gt; --wait</span>
+            <span class="cmd-line">doctl compute droplet-action snapshot &lt;id&gt; --snapshot-name myapp-$(date +%Y%m%d) --wait</span>
+            <span class="cmd-line">doctl compute droplet-action resize &lt;id&gt; --size s-4vcpu-8gb --resize-disk=false --wait</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase"><code>--wait</code> blocks until the action completes: essential in scripts where the next step depends on the action finishing. <code>resize --resize-disk=false</code> allows resizing back down later (disk resizes are permanent). Always snapshot before a resize or risky operation. Power-off before snapshot ensures filesystem consistency.</td>
@@ -269,10 +269,10 @@
           <td class="tool-name">snapshots</td>
           <td class="phase"><span class="badge badge-droplet">droplets</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="cmd-line">doctl compute snapshot list --resource-type droplet --format ID,Name,ResourceId,CreatedAt,Size</span>
+            <span class="cmd-line">doctl compute snapshot list --resource droplet --format ID,Name,ResourceId,CreatedAt,Size</span>
             <span class="cmd-line">doctl compute snapshot get &lt;id&gt;</span>
             <span class="cmd-line">doctl compute snapshot delete &lt;id&gt;</span>
-            <span class="cmd-line">doctl compute snapshot list --resource-type droplet --format CreatedAt,ID --no-header | sort | head -5</span>
+            <span class="cmd-line">doctl compute snapshot list --resource droplet --format CreatedAt,ID --no-header | sort | head -5</span>
             <span class="cmd-line comment"># snapshots billed at $0.06/GB/month: audit regularly</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
@@ -334,7 +334,7 @@
             <span class="cmd-line">doctl compute volume delete &lt;id&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase">Volumes with no <code>DropletIDs</code> are unattached and still billing. Audit regularly. Detach before delete: deleting an attached volume is blocked. Snapshot a volume before resizing or migrating its droplet. Attach/detach require the droplet to be powered on.</td>
+          <td class="usecase">Volumes with no <code>DropletIDs</code> are unattached and still billing. Audit regularly. Detach before delete: deleting an attached volume is blocked. Snapshot a volume before resizing or migrating its droplet.</td>
         </tr>
 
         <!-- NETWORKING -->
@@ -374,7 +374,7 @@
             <span class="cmd-line">doctl compute domain records list example.com --format ID,Type,Name,Data,TTL</span>
             <span class="cmd-line">doctl compute domain records create example.com --record-type A --record-name api --record-data 10.0.0.1 --record-ttl 300</span>
             <span class="cmd-line">doctl compute domain records update example.com --record-id &lt;id&gt; --record-data 10.0.0.2</span>
-            <span class="cmd-line">doctl compute domain records delete example.com --record-id &lt;id&gt;</span>
+            <span class="cmd-line">doctl compute domain records delete example.com &lt;id&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">DO DNS is free and manageable via CLI: useful for simple setups. <code>update</code> takes a record ID, not the record name: list first to get the ID. TTL of 300 is reasonable for records that might change; use 3600+ for stable records. For complex DNS needs (weighted routing, health checks) use Route53 or Cloudflare instead.</td>
@@ -386,10 +386,10 @@
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line">doctl vpcs list --format ID,Name,Region,IPRange,Default</span>
             <span class="cmd-line">doctl vpcs get &lt;id&gt;</span>
-            <span class="cmd-line">doctl vpcs list-members &lt;id&gt; --format URN,Name,ResourceType</span>
+            <span class="cmd-line">doctl vpcs peerings list</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
-          <td class="usecase"><code>list-members</code> shows all resources (droplets, DBs, LBs, Kubernetes clusters) inside a VPC: the fastest inventory query for a network segment. Every region has a default VPC; new resources go into the default unless explicitly assigned. VPC peering is not supported. Use a private network design within a single region.</td>
+          <td class="usecase"><code>peerings list</code> shows which VPCs are connected to each other. Every region has a default VPC; new resources go into the default unless explicitly assigned. VPC peering is available when networks need to talk to each other.</td>
         </tr>
 
         <!-- DATABASES -->
@@ -402,7 +402,7 @@
             <span class="cmd-line">doctl databases connection &lt;id&gt; --format Host,Port,User,Password,Database,URI</span>
             <span class="cmd-line">doctl databases pool list &lt;id&gt;</span>
             <span class="cmd-line">doctl databases replica list &lt;id&gt;</span>
-            <span class="cmd-line">doctl databases backups list &lt;id&gt;</span>
+            <span class="cmd-line">doctl databases backups &lt;id&gt;</span>
             <span class="cmd-line">doctl databases resize &lt;id&gt; --num-nodes 3 --size db-s-2vcpu-4gb</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
