@@ -1,9 +1,9 @@
 name: Publish site
 
-# Publishes the site by force-pushing a fresh snapshot to the `gh-pages`
-# branch, which GitHub Pages serves directly (Settings → Pages → Deploy from
-# a branch → gh-pages, /). There is no artifact upload/download handoff, so
-# re-runs and artifact-API hiccups cannot break a deploy.
+# Deploys the site with GitHub Actions (Settings → Pages → Source → GitHub
+# Actions). The build job uploads the site as an artifact, the deploy job
+# publishes it. The artifact name carries the run attempt, so "Re-run all
+# jobs" cannot leave two artifacts with the same name.
 
 on:
   push:
@@ -11,16 +11,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
+  id-token: write
 
 concurrency:
-  group: publish-site
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.name.outputs.artifact }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,18 +53,28 @@ jobs:
           done
           exit $broken
 
-      - name: Push to gh-pages
-        working-directory: _site
-        run: |
-          set -euo pipefail
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Publish ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
 
-      - name: Request Pages build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --jq .status
+      - name: Name the artifact
+        id: name
+        run: echo "artifact=github-pages-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: ${{ steps.name.outputs.artifact }}
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
