@@ -163,8 +163,8 @@
 <header>
   <div class="header-inner">
     <div>
-      <p class="prompt">curl -s http://localhost:8001/status | jq '.server'</p>
       <h1>Kong API Gateway<br><span>Production Surface</span></h1>
+      <p class="prompt">curl -s http://localhost:8001/status | jq '.server'</p>
       <p class="subtitle">Admin API patterns, deck config-as-code, plugin management, routing, upstreams, and operational inspection. Kong OSS and Kong Gateway.</p>
     </div>
     <div class="meta"><strong>22</strong> entries<br><strong>7</strong> phases<br>Kong 3.x, deck 1.x</div>
@@ -212,9 +212,9 @@
     </div>
   </div>
   <div class="legend">
-    <span><span class="leg-cmd">green</span> = shell command</span>
-    <span><span class="leg-api">blue</span> = Admin API response / JSON path</span>
-    <span><span class="leg-conf">yellow</span> = deck YAML / config snippet</span>
+    <span><span class="leg-cmd">shell command</span></span>
+    <span><span class="leg-api">Admin API response / JSON path</span></span>
+    <span><span class="leg-conf">deck YAML / config snippet</span></span>
   </div>
   <div class="toolbar">
     <span class="toolbar-label">Phase</span>
@@ -341,11 +341,11 @@
   -d config.policy=redis \
   -d config.redis_host=redis \
   -d config.redis_port=6379 | jq '{id,name,config}'</span>
-            <span class="conf">deck YAML equivalent:</span>
-            <span class="conf">plugins:</span>
-            <span class="conf">  - name: rate-limiting</span>
-            <span class="conf">    service: my-service</span>
-            <span class="conf">    config: {minute: 100, hour: 1000, policy: redis}</span>
+            <span class="cmd-line conf">deck YAML equivalent:</span>
+            <span class="cmd-line conf">plugins:</span>
+            <span class="cmd-line conf">  - name: rate-limiting</span>
+            <span class="cmd-line conf">    service: my-service</span>
+            <span class="cmd-line conf">    config: {minute: 100, hour: 1000, policy: redis}</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Use <code>policy=redis</code> in production: the default <code>local</code> policy counts per Kong node, not globally, so limits are multiplied by node count. Redis policy requires a shared Redis instance but enforces accurate global rate limits across a Kong cluster. Set both per-minute and per-hour limits to catch burst and sustained abuse.</td>
@@ -466,13 +466,13 @@
           <td class="phase"><span class="badge badge-deck">deck</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line comment"># GitHub Actions step pattern:</span>
-            <span class="conf">- uses: kong/setup-deck@v1</span>
-            <span class="conf">  with: { deck-version: "1.40.0" }</span>
-            <span class="conf">- run: deck gateway validate kong.yaml</span>
-            <span class="conf">- run: deck gateway diff kong.yaml</span>
-            <span class="conf">  env: { DECK_KONG_ADDR: "${{ secrets.KONG_ADMIN_URL }}" }</span>
-            <span class="conf">- run: deck gateway sync kong.yaml</span>
-            <span class="conf">  if: github.ref == 'refs/heads/main'</span>
+            <span class="cmd-line conf">- uses: kong/setup-deck@v1</span>
+            <span class="cmd-line conf">  with: { deck-version: "1.40.0" }</span>
+            <span class="cmd-line conf">- run: deck gateway validate kong.yaml</span>
+            <span class="cmd-line conf">- run: deck gateway diff kong.yaml</span>
+            <span class="cmd-line conf">  env: { DECK_KONG_ADDR: "${{ secrets.KONG_ADMIN_URL }}" }</span>
+            <span class="cmd-line conf">- run: deck gateway sync kong.yaml</span>
+            <span class="cmd-line conf">  if: github.ref == 'refs/heads/main'</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Gate sync on branch: diff runs on every PR, sync only on merge to main. Store the Kong Admin URL and token as GitHub secrets. Pin the deck version explicitly: deck minor versions occasionally have breaking flag changes. The <code>kong/setup-deck</code> action handles installation cleanly.</td>
