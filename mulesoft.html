@@ -157,8 +157,8 @@
 <header>
   <div class="header-inner">
     <div>
-      <p class="prompt">anypoint-cli runtime-mgr cloudhub-application list --environment Production</p>
       <h1>MuleSoft<br><span>Production Surface</span></h1>
+      <p class="prompt">anypoint-cli runtime-mgr cloudhub-application list --environment Production</p>
       <p class="subtitle">anypoint-cli for interactive ops and environment promotion. Mule Maven Plugin for reproducible CI/CD deployments. Two tools, one pipeline.</p>
     </div>
     <div class="meta"><strong>20</strong> entries<br><strong>6</strong> phases<br>anypoint-cli 3.x, Mule 4.x</div>
@@ -187,21 +187,21 @@
       </div>
       <div class="pinned-cell">
         <div class="pinned-label">Maven plugin auth (CI)</div>
-        <span class="conf">pom.xml deployment config:</span>
-        <span class="conf">&lt;connectedAppClientId&gt;${client.id}&lt;/connectedAppClientId&gt;</span>
-        <span class="conf">&lt;connectedAppClientSecret&gt;${client.secret}&lt;/connectedAppClientSecret&gt;</span>
-        <span class="conf">&lt;connectedAppGrantType&gt;client_credentials&lt;/connectedAppGrantType&gt;</span>
+        <span class="cmd-line conf">pom.xml deployment config:</span>
+        <span class="cmd-line conf">&lt;connectedAppClientId&gt;${client.id}&lt;/connectedAppClientId&gt;</span>
+        <span class="cmd-line conf">&lt;connectedAppClientSecret&gt;${client.secret}&lt;/connectedAppClientSecret&gt;</span>
+        <span class="cmd-line conf">&lt;connectedAppGrantType&gt;client_credentials&lt;/connectedAppGrantType&gt;</span>
         <span class="cmd-line comment"># pass via: mvn mule:deploy -Dclient.id=$ID -Dclient.secret=$SECRET</span>
         <span class="cmd-line comment"># NEVER hardcode credentials in pom.xml</span>
       </div>
       <div class="pinned-cell">
         <div class="pinned-label">MuleSoft Exchange Maven repo</div>
-        <span class="conf">~/.m2/settings.xml: required for plugin + deps:</span>
-        <span class="conf">&lt;server&gt;</span>
-        <span class="conf">  &lt;id&gt;anypoint-exchange-v3&lt;/id&gt;</span>
-        <span class="conf">  &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
-        <span class="conf">  &lt;password&gt;${client.id}~?~${client.secret}&lt;/password&gt;</span>
-        <span class="conf">&lt;/server&gt;</span>
+        <span class="cmd-line conf">~/.m2/settings.xml: required for plugin + deps:</span>
+        <span class="cmd-line conf">&lt;server&gt;</span>
+        <span class="cmd-line conf">  &lt;id&gt;anypoint-exchange-v3&lt;/id&gt;</span>
+        <span class="cmd-line conf">  &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
+        <span class="cmd-line conf">  &lt;password&gt;${client.id}~?~${client.secret}&lt;/password&gt;</span>
+        <span class="cmd-line conf">&lt;/server&gt;</span>
         <span class="cmd-line comment"># plugin pulls from MuleSoft's private repo, not Maven Central</span>
       </div>
       <div class="pinned-cell">
@@ -215,9 +215,9 @@
     </div>
   </div>
   <div class="legend">
-    <span><span class="leg-cmd">green</span> = anypoint-cli shell command</span>
-    <span><span class="leg-mvn">orange</span> = Maven / mvn command</span>
-    <span><span class="leg-conf">yellow</span> = pom.xml / config snippet</span>
+    <span><span class="leg-cmd">anypoint-cli shell command</span></span>
+    <span><span class="leg-mvn">Maven / mvn command</span></span>
+    <span><span class="leg-conf">pom.xml / config snippet</span></span>
   </div>
   <div class="toolbar">
     <span class="toolbar-label">Phase</span>
@@ -285,25 +285,25 @@
           <td class="tool-name">pom.xml plugin config</td>
           <td class="phase"><span class="badge badge-cicd">ci/cd</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="conf">&lt;plugin&gt;</span>
-            <span class="conf">  &lt;groupId&gt;org.mule.tools.maven&lt;/groupId&gt;</span>
-            <span class="conf">  &lt;artifactId&gt;mule-maven-plugin&lt;/artifactId&gt;</span>
-            <span class="conf">  &lt;version&gt;4.2.0&lt;/version&gt;</span>
-            <span class="conf">  &lt;extensions&gt;true&lt;/extensions&gt;</span>
-            <span class="conf">  &lt;configuration&gt;</span>
-            <span class="conf">    &lt;cloudHubDeployment&gt;</span>
-            <span class="conf">      &lt;uri&gt;https://anypoint.mulesoft.com&lt;/uri&gt;</span>
-            <span class="conf">      &lt;muleVersion&gt;4.6.0&lt;/muleVersion&gt;</span>
-            <span class="conf">      &lt;connectedAppClientId&gt;${client.id}&lt;/connectedAppClientId&gt;</span>
-            <span class="conf">      &lt;connectedAppClientSecret&gt;${client.secret}&lt;/connectedAppClientSecret&gt;</span>
-            <span class="conf">      &lt;connectedAppGrantType&gt;client_credentials&lt;/connectedAppGrantType&gt;</span>
-            <span class="conf">      &lt;applicationName&gt;${app.name}-${env}&lt;/applicationName&gt;</span>
-            <span class="conf">      &lt;environment&gt;${env}&lt;/environment&gt;</span>
-            <span class="conf">      &lt;workerType&gt;${worker.type}&lt;/workerType&gt;</span>
-            <span class="conf">      &lt;workers&gt;${workers}&lt;/workers&gt;</span>
-            <span class="conf">    &lt;/cloudHubDeployment&gt;</span>
-            <span class="conf">  &lt;/configuration&gt;</span>
-            <span class="conf">&lt;/plugin&gt;</span>
+            <span class="cmd-line conf">&lt;plugin&gt;</span>
+            <span class="cmd-line conf">  &lt;groupId&gt;org.mule.tools.maven&lt;/groupId&gt;</span>
+            <span class="cmd-line conf">  &lt;artifactId&gt;mule-maven-plugin&lt;/artifactId&gt;</span>
+            <span class="cmd-line conf">  &lt;version&gt;4.2.0&lt;/version&gt;</span>
+            <span class="cmd-line conf">  &lt;extensions&gt;true&lt;/extensions&gt;</span>
+            <span class="cmd-line conf">  &lt;configuration&gt;</span>
+            <span class="cmd-line conf">    &lt;cloudHubDeployment&gt;</span>
+            <span class="cmd-line conf">      &lt;uri&gt;https://anypoint.mulesoft.com&lt;/uri&gt;</span>
+            <span class="cmd-line conf">      &lt;muleVersion&gt;4.6.0&lt;/muleVersion&gt;</span>
+            <span class="cmd-line conf">      &lt;connectedAppClientId&gt;${client.id}&lt;/connectedAppClientId&gt;</span>
+            <span class="cmd-line conf">      &lt;connectedAppClientSecret&gt;${client.secret}&lt;/connectedAppClientSecret&gt;</span>
+            <span class="cmd-line conf">      &lt;connectedAppGrantType&gt;client_credentials&lt;/connectedAppGrantType&gt;</span>
+            <span class="cmd-line conf">      &lt;applicationName&gt;${app.name}-${env}&lt;/applicationName&gt;</span>
+            <span class="cmd-line conf">      &lt;environment&gt;${env}&lt;/environment&gt;</span>
+            <span class="cmd-line conf">      &lt;workerType&gt;${worker.type}&lt;/workerType&gt;</span>
+            <span class="cmd-line conf">      &lt;workers&gt;${workers}&lt;/workers&gt;</span>
+            <span class="cmd-line conf">    &lt;/cloudHubDeployment&gt;</span>
+            <span class="cmd-line conf">  &lt;/configuration&gt;</span>
+            <span class="cmd-line conf">&lt;/plugin&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Worker size and count as Maven properties enable environment-specific overrides from the pipeline without changing <code>pom.xml</code>. <code>applicationName</code> with <code>${env}</code> suffix creates distinct app names per environment: prevents accidental cross-environment overwrites. Pin the plugin version explicitly: minor versions occasionally have breaking parameter changes.</td>
@@ -314,16 +314,16 @@
           <td class="phase"><span class="badge badge-cicd">ci/cd</span></td>
           <td class="commands"><div class="cmd-block">
             <span class="cmd-line comment"># build + package (skip tests in CI via profile):</span>
-            <span class="mvn">mvn clean package -DskipTests</span>
+            <span class="cmd-line mvn">mvn clean package -DskipTests</span>
             <span class="cmd-line comment"># deploy to CloudHub:</span>
-            <span class="mvn">mvn mule:deploy -DmuleDeploy \
+            <span class="cmd-line mvn">mvn mule:deploy -DmuleDeploy \
   -Denv=Production \
   -Dclient.id=$APP_CLIENT_ID \
   -Dclient.secret=$APP_CLIENT_SECRET \
   -Dworker.type=MICRO \
   -Dworkers=2</span>
             <span class="cmd-line comment"># deploy + publish to Exchange in one step:</span>
-            <span class="mvn">mvn deploy -DmuleDeploy \
+            <span class="cmd-line mvn">mvn deploy -DmuleDeploy \
   -Denv=Production \
   -Dclient.id=$APP_CLIENT_ID \
   -Dclient.secret=$APP_CLIENT_SECRET</span>
@@ -336,18 +336,18 @@
           <td class="tool-name">GitHub Actions pipeline</td>
           <td class="phase"><span class="badge badge-cicd">ci/cd</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="conf">jobs:</span>
-            <span class="conf">  deploy:</span>
-            <span class="conf">    runs-on: ubuntu-latest</span>
-            <span class="conf">    steps:</span>
-            <span class="conf">      - uses: actions/checkout@v4</span>
-            <span class="conf">      - uses: actions/setup-java@v4</span>
-            <span class="conf">        with: { java-version: '17', distribution: 'temurin' }</span>
-            <span class="conf">      - name: Cache Maven</span>
-            <span class="conf">        uses: actions/cache@v4</span>
-            <span class="conf">        with: { path: ~/.m2, key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }} }</span>
-            <span class="conf">      - name: Deploy to CloudHub</span>
-            <span class="conf">        run: mvn mule:deploy -DmuleDeploy -Denv=Production -Dclient.id=${{ secrets.CLIENT_ID }} -Dclient.secret=${{ secrets.CLIENT_SECRET }}</span>
+            <span class="cmd-line conf">jobs:</span>
+            <span class="cmd-line conf">  deploy:</span>
+            <span class="cmd-line conf">    runs-on: ubuntu-latest</span>
+            <span class="cmd-line conf">    steps:</span>
+            <span class="cmd-line conf">      - uses: actions/checkout@v4</span>
+            <span class="cmd-line conf">      - uses: actions/setup-java@v4</span>
+            <span class="cmd-line conf">        with: { java-version: '17', distribution: 'temurin' }</span>
+            <span class="cmd-line conf">      - name: Cache Maven</span>
+            <span class="cmd-line conf">        uses: actions/cache@v4</span>
+            <span class="cmd-line conf">        with: { path: ~/.m2, key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }} }</span>
+            <span class="cmd-line conf">      - name: Deploy to CloudHub</span>
+            <span class="cmd-line conf">        run: mvn mule:deploy -DmuleDeploy -Denv=Production -Dclient.id=${{ secrets.CLIENT_ID }} -Dclient.secret=${{ secrets.CLIENT_SECRET }}</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">Maven cache keyed on <code>pom.xml</code> hash dramatically reduces pipeline time: MuleSoft's Exchange repo downloads are the main bottleneck. Store CLIENT_ID and CLIENT_SECRET as GitHub Actions secrets. Gate the deploy step on <code>github.ref == 'refs/heads/main'</code> to prevent accidental deploys from feature branches.</td>
@@ -357,19 +357,19 @@
           <td class="tool-name">settings.xml for Exchange</td>
           <td class="phase"><span class="badge badge-cicd">ci/cd</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="conf">&lt;!-- ~/.m2/settings.xml or CI-generated settings --&gt;</span>
-            <span class="conf">&lt;servers&gt;</span>
-            <span class="conf">  &lt;server&gt;</span>
-            <span class="conf">    &lt;id&gt;anypoint-exchange-v3&lt;/id&gt;</span>
-            <span class="conf">    &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
-            <span class="conf">    &lt;password&gt;${env.CLIENT_ID}~?~${env.CLIENT_SECRET}&lt;/password&gt;</span>
-            <span class="conf">  &lt;/server&gt;</span>
-            <span class="conf">  &lt;server&gt;</span>
-            <span class="conf">    &lt;id&gt;MuleRepository&lt;/id&gt;</span>
-            <span class="conf">    &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
-            <span class="conf">    &lt;password&gt;${env.CLIENT_ID}~?~${env.CLIENT_SECRET}&lt;/password&gt;</span>
-            <span class="conf">  &lt;/server&gt;</span>
-            <span class="conf">&lt;/servers&gt;</span>
+            <span class="cmd-line conf">&lt;!-- ~/.m2/settings.xml or CI-generated settings --&gt;</span>
+            <span class="cmd-line conf">&lt;servers&gt;</span>
+            <span class="cmd-line conf">  &lt;server&gt;</span>
+            <span class="cmd-line conf">    &lt;id&gt;anypoint-exchange-v3&lt;/id&gt;</span>
+            <span class="cmd-line conf">    &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
+            <span class="cmd-line conf">    &lt;password&gt;${env.CLIENT_ID}~?~${env.CLIENT_SECRET}&lt;/password&gt;</span>
+            <span class="cmd-line conf">  &lt;/server&gt;</span>
+            <span class="cmd-line conf">  &lt;server&gt;</span>
+            <span class="cmd-line conf">    &lt;id&gt;MuleRepository&lt;/id&gt;</span>
+            <span class="cmd-line conf">    &lt;username&gt;~~~Client~~~&lt;/username&gt;</span>
+            <span class="cmd-line conf">    &lt;password&gt;${env.CLIENT_ID}~?~${env.CLIENT_SECRET}&lt;/password&gt;</span>
+            <span class="cmd-line conf">  &lt;/server&gt;</span>
+            <span class="cmd-line conf">&lt;/servers&gt;</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
           </div></td>
           <td class="usecase">This is the most common silent failure in MuleSoft CI: the plugin pulls dependencies from MuleSoft's private Exchange repository, not Maven Central, and the credentials format is non-standard (<code>~~~Client~~~</code> prefix, <code>~?~</code> separator). Missing or malformed settings.xml produces misleading "artifact not found" errors. Generate this file in CI from secrets rather than committing it.</td>
@@ -420,12 +420,12 @@
           <td class="tool-name">worker sizing guide</td>
           <td class="phase"><span class="badge badge-runtime">runtime</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="conf">CloudHub 1.0 worker sizes:</span>
-            <span class="conf">MICRO:  0.1 vCores, 500MB; dev/test, lightweight integrations</span>
-            <span class="conf">SMALL:  0.2 vCores, 1GB; low traffic APIs</span>
-            <span class="conf">MEDIUM: 1   vCores, 1.5GB; production standard</span>
-            <span class="conf">LARGE:  2   vCores, 3.5GB; high throughput / heavy processing</span>
-            <span class="conf">XLARGE: 4   vCores, 7.5GB; batch / DataWeave intensive</span>
+            <span class="cmd-line conf">CloudHub 1.0 worker sizes:</span>
+            <span class="cmd-line conf">MICRO:  0.1 vCores, 500MB; dev/test, lightweight integrations</span>
+            <span class="cmd-line conf">SMALL:  0.2 vCores, 1GB; low traffic APIs</span>
+            <span class="cmd-line conf">MEDIUM: 1   vCores, 1.5GB; production standard</span>
+            <span class="cmd-line conf">LARGE:  2   vCores, 3.5GB; high throughput / heavy processing</span>
+            <span class="cmd-line conf">XLARGE: 4   vCores, 7.5GB; batch / DataWeave intensive</span>
             <span class="cmd-line comment"># scale horizontally (more workers) before vertically (larger size)</span>
             <span class="cmd-line comment"># persistent queues: required for horizontal scaling with guaranteed delivery</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -453,15 +453,15 @@
           <td class="tool-name">Flex Gateway vs MuleSoft Gateway</td>
           <td class="phase"><span class="badge badge-runtime">runtime</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="conf">MuleSoft Gateway (embedded): runs inside Mule runtime</span>
-            <span class="conf">  - Mule 4.x runtime, CloudHub, on-prem Mule</span>
-            <span class="conf">  - policies applied via API Manager autodiscovery</span>
-            <span class="conf">  - limited to Mule-native policy types</span>
-            <span class="conf"> </span>
-            <span class="conf">Flex Gateway: standalone sidecar/proxy</span>
-            <span class="conf">  - Docker/K8s/Linux, not tied to Mule runtime</span>
-            <span class="conf">  - Connected Mode: managed via API Manager</span>
-            <span class="conf">  - Local Mode: declarative YAML, no Anypoint needed</span>
+            <span class="cmd-line conf">MuleSoft Gateway (embedded): runs inside Mule runtime</span>
+            <span class="cmd-line conf">  - Mule 4.x runtime, CloudHub, on-prem Mule</span>
+            <span class="cmd-line conf">  - policies applied via API Manager autodiscovery</span>
+            <span class="cmd-line conf">  - limited to Mule-native policy types</span>
+            <span class="cmd-line conf"> </span>
+            <span class="cmd-line conf">Flex Gateway: standalone sidecar/proxy</span>
+            <span class="cmd-line conf">  - Docker/K8s/Linux, not tied to Mule runtime</span>
+            <span class="cmd-line conf">  - Connected Mode: managed via API Manager</span>
+            <span class="cmd-line conf">  - Local Mode: declarative YAML, no Anypoint needed</span>
             <span class="cmd-line">flexctl apply -f api-policy.yaml</span>
             <span class="cmd-line">flexctl get ApiInstance -n gateway</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>
@@ -515,12 +515,12 @@
           <td class="tool-name">API versioning patterns</td>
           <td class="phase"><span class="badge badge-gov">governance</span></td>
           <td class="commands"><div class="cmd-block">
-            <span class="conf">API versioning in anypoint-cli deploy:</span>
-            <span class="conf">  applicationName: myapi-v1  (CloudHub app per major version)</span>
-            <span class="conf">  environment: Production</span>
-            <span class="conf"> </span>
-            <span class="conf">URI versioning: /api/v1/... /api/v2/...</span>
-            <span class="conf">  → route to different CloudHub apps via Flex Gateway</span>
+            <span class="cmd-line conf">API versioning in anypoint-cli deploy:</span>
+            <span class="cmd-line conf">  applicationName: myapi-v1  (CloudHub app per major version)</span>
+            <span class="cmd-line conf">  environment: Production</span>
+            <span class="cmd-line conf"> </span>
+            <span class="cmd-line conf">URI versioning: /api/v1/... /api/v2/...</span>
+            <span class="cmd-line conf">  → route to different CloudHub apps via Flex Gateway</span>
             <span class="cmd-line">anypoint-cli api-mgr api list --output json | jq '.[] | select(.assetVersion | startswith("2.")) | {id,assetId,assetVersion}'</span>
             <span class="cmd-line comment"># manage v1 and v2 as separate API Manager instances</span>
             <button class="copy-btn" onclick="copyAll(this)">copy</button>

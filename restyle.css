@@ -35,13 +35,16 @@ body::before, header::after { content: none; display: none; }
 strong { color: var(--color-ink); font-weight: 500; }
 code, kbd, pre, samp { font-family: var(--font-outlier); }
 
-/* ---------- breadcrumb (inline-styled in each sheet, so it needs the override flag) ---------- */
-body > nav[style] { padding: var(--space-md) 2rem !important; font-size: var(--text-sm) !important; gap: var(--space-xs) !important; }
-body > nav[style] a { letter-spacing: 0 !important; text-decoration: none; transition: color var(--dur-short) var(--ease-out); }
-body > nav[style] a:hover { color: var(--color-ink) !important; }
+/* ---------- breadcrumb ---------- */
+body > nav { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-md) 2rem; border-bottom: var(--rule-hair) solid var(--color-rule); font-family: var(--font-body); font-size: var(--text-sm); }
+body > nav a { color: var(--color-muted); text-decoration: none; letter-spacing: 0; transition: color var(--dur-short) var(--ease-out); }
+body > nav a:hover { color: var(--color-ink); }
+body > nav .sep { color: var(--color-rule-2); }
+body > nav .current { color: var(--color-ink-2); }
 
 /* ---------- header ---------- */
 header { padding-block: var(--space-2xl) var(--space-xl); }
+.header-inner { align-items: flex-end; }
 h1 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-display-s); letter-spacing: var(--tracking-display); line-height: 1.04; color: var(--color-ink); max-width: 18ch; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
 h1 span { color: inherit; }
 .prompt { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-muted); margin-top: var(--space-md); margin-bottom: 0; }
@@ -66,7 +69,7 @@ h1 span { color: inherit; }
 .toolbar-label { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
 .f-btn { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; line-height: 1; min-height: 44px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink-2); letter-spacing: 0; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
 .f-btn:hover { color: var(--color-ink); border-color: var(--color-muted); background: var(--color-paper-2); }
-.f-btn.active, .f-btn[aria-pressed="true"] { background: var(--color-cool-soft); color: var(--color-cool); border-color: color-mix(in oklab, var(--color-cool) 55%, var(--color-paper)); }
+.f-btn.active, .f-btn[data-cat].active, .f-btn[aria-pressed="true"] { background: var(--color-cool-soft); color: var(--color-cool); border-color: color-mix(in oklab, var(--color-cool) 55%, var(--color-paper)); }
 .f-btn:active { transform: translateY(1px); }
 .count { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums slashed-zero; }
 .count strong { color: var(--color-ink); }
@@ -129,6 +132,7 @@ input:disabled, button:disabled, select:disabled { opacity: 0.55; cursor: not-al
 .pinned-cell .cmd-line, .pinned-cell .conf { white-space: break-spaces; word-break: normal; overflow-wrap: break-word; }
 .cmd-line { white-space: break-spaces; word-break: normal; overflow-wrap: break-word; }
 .cmd-block { padding-right: var(--space-2xl); }
+.cmd-line.conf::before { content: none; }
 .copy-btn { min-height: 32px; padding: 0 var(--space-xs); }
 .table-scroll { overflow-x: auto; }
 
@@ -144,5 +148,5 @@ th, b, strong, td.tool-name { font-weight: 500; }
 
 @media (max-width: 60rem) {
   h1 { font-size: var(--text-3xl); }
-  body > nav[style] { padding-inline: 1.25rem !important; }
+  body > nav { padding-inline: 1.25rem; }
 }
