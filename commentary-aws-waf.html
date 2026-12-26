@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" data-mco-dark>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS WAF Has a New Job | ops://cheatsheets</title>
+<meta name="description" content="AWS WAF now identifies machines, admits some and bills others. Commentary on a re:Invent 2026 chalk talk and what its promises cover.">
+<style>
+:root {
+  --bg: #0d0f0e;
+  --bg2: #141715;
+  --bg3: #1c1f1d;
+  --border: #2a2e2c;
+  --border2: #3a3f3c;
+  --text: #c8d5c8;
+  --muted: #7d8c7d;
+  --accent: #c8a96e;
+  --mono: 'JetBrains Mono', monospace;
+  --display: 'Syne', sans-serif;
+    --fill-body: rgba(0,0,0,0.04);
+    --ink-h1: #e8f0e8;
+    --ink-blockquote: #9aaa9a;
+    --ink-strong: #ddeadd;
+  }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.7;
+  min-height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--fill-body) 2px, var(--fill-body) 4px);
+  pointer-events: none;
+  z-index: 999;
+}
+
+header {
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-xl) 2rem 2rem;
+  position: relative;
+}
+
+header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 2rem;
+  width: 80px; height: 2px;
+  background: var(--accent);
+}
+
+.inner { max-width: 720px; margin: 0 auto; }
+
+.back-link {
+  display: inline-block;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  text-decoration: none;
+  margin-bottom: 1.25rem;
+  transition: color .15s;
+}
+.back-link:hover { color: var(--text); }
+.back-link::before { content: '← '; }
+
+.article-tag {
+  display: inline-block;
+  font-size: var(--text-xs);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: 2px;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  margin-bottom: .9rem;
+}
+
+h1 {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 500;
+  color: var(--ink-h1);
+  letter-spacing: -.03em;
+  line-height: 1.1;
+  margin-bottom: .6rem;
+}
+
+.deck {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  max-width: 560px;
+  line-height: 1.65;
+  margin-bottom: var(--space-sm);
+}
+
+.article-meta {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+article {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 3rem 2rem var(--space-2xl);
+}
+
+article p {
+  margin-bottom: 1.4rem;
+  line-height: 1.85;
+  color: var(--text);
+}
+
+article h2 {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--ink-h1);
+  letter-spacing: -.02em;
+  margin: 2.75rem 0 .85rem;
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--border);
+}
+
+article blockquote {
+  border-left: 2px solid var(--accent);
+  margin: 1.75rem 0;
+  padding: .8rem 1.25rem;
+  background: var(--bg2);
+  border-radius: 0 4px 4px 0;
+  font-size: var(--text-sm);
+  color: var(--ink-blockquote);
+  font-style: italic;
+  line-height: 1.75;
+}
+
+article hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 2.75rem 0;
+}
+
+article strong { color: var(--ink-strong); font-weight: 500; }
+article em     { font-style: italic; }
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: var(--space-lg) 2rem;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+footer a { color: var(--muted); text-decoration: none; }
+footer a:hover { color: var(--text); }
+
+@media (max-width: 600px) {
+  header, article { padding-left: 1.25rem; padding-right: 1.25rem; }
+  h1 { font-size: 1.5rem; }
+}
+
+  h1 { text-wrap: balance; }
+  button:active, [role="button"]:active { transform: translateY(1px); }
+  button:disabled, input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+  code.raw { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+
+  /* accessibility floor */
+  html, body { overflow-x: clip; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important; scroll-behavior: auto !important;
+    }
+  }
+
+  article a { color: var(--accent); }
+  article code { font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere; }
+</style>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="restyle.css">
+<link rel="stylesheet" href="https://muratcanozdemir.github.io/theme/v1/fonts.css">
+<link rel="stylesheet" href="https://muratcanozdemir.github.io/theme/v1/bar.css">
+<script src="https://muratcanozdemir.github.io/theme/v1/bar.js" defer></script>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <a href="index.html" class="back-link">index</a>
+    <h1>AWS WAF Has a New Job: Deciding Who Your Visitors Are</h1>
+    <p class="deck">A firewall built to catch bad requests is now asked to identify machines, admit some and bill others. The new tools are real. What they promise is narrower than it sounds.</p>
+    <p class="article-meta">Commentary, 2026-12-26, ~1,300 words, 5 min read</p>
+  </div>
+</header>
+
+<article>
+
+  <p>At re:Invent 2026, Kartik Bheemisetty and David MacDonald ran a chalk talk with a title most operators could have written themselves: <em>I didn&rsquo;t know AWS WAF did this</em>. The <a href="https://catalog.awsevents.com/widget/awsevents/reinvent2026/1789762152480001slwV">session abstract</a> opens with a challenge:</p>
+
+  <blockquote>&ldquo;Think AWS WAF is just for blocking SQL injection and XSS? Think again.&rdquo;</blockquote>
+
+  <p>Shishir Khandelwal&rsquo;s <a href="https://shishirkh.medium.com/i-didnt-know-aws-waf-did-this-f34c3025bbaf">notes from the talk</a> show what thinking again looks like: AI traffic, signed agents, custom rules for MCP servers, and a way to charge bots for your pages. Read together, they describe a change in what the product is for. The old question was whether a request is an attack. The new one is who is asking, on whose behalf, and on what terms. That is a much harder question, and it is worth being exact about how much of it WAF can answer.</p>
+
+  <h2>The Traffic That Forced the Question</h2>
+
+  <p>The case for the change rests on HUMAN Security&rsquo;s 2026 report, which the notes summarize as automation up eight times and AI-driven traffic up 187%. The second number is right. The first is not quite what it sounds like. HUMAN&rsquo;s <a href="https://lite.aol.com/tech/story/0022/20260326/9678593.htm">own release</a> says automated traffic grew 23.51% in 2025 against 3.10% for human traffic. It is <em>growing</em> about eight times as fast. It did not grow eightfold.</p>
+
+  <p>The distinction matters because one describes an emergency and the other a trend. The trend is serious enough. It is also measured on the traffic of one vendor&rsquo;s customers, which is not the same thing as your traffic. Before buying anything, <strong>look at your own logs</strong>.</p>
+
+  <h2>A Price on Persistence</h2>
+
+  <p>WAF&rsquo;s first answer to an unknown visitor is not to identify it but to make it work. A Challenge asks the browser to solve a proof-of-work puzzle, and a CAPTCHA asks a person to solve a visible one. Either way the client comes back with a token, and the next request passes. An honest visitor pays once. A bot farm pays at scale.</p>
+
+  <p>This is a sound idea with an unglamorous limit: only a client that expects a web page can take the test. An API client gets a <code>202</code> it cannot act on. AWS can now <a href="https://aws.amazon.com/about-aws/whats-new/2026/10/aws-waf-automatic-sdk-integration-amazon-cloudfront/">add the JavaScript SDK to pages for you</a> on CloudFront, with no code change, and that removes real work. It does nothing for a JSON API or a mobile app, and it comes with <a href="https://docs.aws.amazon.com/waf/latest/developerguide/waf-challenge-javascript-sdk-injection.html">conditions</a>: your origin, for one, starts serving every allowed object uncompressed.</p>
+
+  <p>The two packs announced in November push the same way, toward inspecting what a request is trying to do. <a href="https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-api-security.html">API Security</a> learns what normal use of an API looks like and flags a client walking through other people&rsquo;s records. It does not verify token signatures. <a href="https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-ai-security.html">AI Security</a> recognizes model, MCP and agent-to-agent traffic, but by default it blocks only baseline protocol violations and high-severity prompt attacks. Sensitive data findings are merely counted. Turning either one on is the start of the work, not the end of it.</p>
+
+  <h2>Teaching a Firewall to Read MCP</h2>
+
+  <p>The most practical part of the talk concerns agents calling tools. The current revision of the <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http">Model Context Protocol</a> puts the method and the tool name in HTTP headers, and requires the server to reject a header that disagrees with the body. A firewall can therefore allow a list of tools, and rate limit the expensive ones, without parsing a conversation. AWS has <a href="https://aws.amazon.com/blogs/networking-and-content-delivery/protect-mcp-endpoints-at-the-edge-with-amazon-cloudfront-and-aws-waf/">published the rules</a>.</p>
+
+  <p>The catch is in the word <em>current</em>. Older revisions of the protocol do not send those headers at all. <strong>A tool allow-list that does not also require the 2026-07-28 version can be walked around by speaking an older dialect.</strong> The notes list &ldquo;require a protocol version&rdquo; as one item among several. It is the one the others stand on.</p>
+
+  <p>Rate limits have a quieter version of the same problem. AWS <a href="https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-aggregation-options.html">does not count a request</a> that is missing part of the key you chose. Key a limit on a header, and leaving the header off is a way out.</p>
+
+  <h2>Proof of Identity, Not Proof of Good Intent</h2>
+
+  <p>Web Bot Auth is the most interesting piece, because it replaces guesswork with a signature. An agent signs each request with a private key, and WAF checks it against the published one. The notes call it new. It has been in Bot Control <a href="https://aws.amazon.com/blogs/security/authenticate-legitimate-ai-agent-traffic-with-aws-waf-bot-control/">since November 2025</a>.</p>
+
+  <p>What a valid signature establishes is that the sender holds the key. It does not establish that the agent is yours, or that it is behaving well. To admit only your own agents, a rule has to require the <code>web_bot_auth:verified</code> label <em>and</em> <a href="https://aws.amazon.com/blogs/networking-and-content-delivery/writing-aws-waf-policy-for-webbotauth-bots-registered-with-aws-agent-registry/">an identity</a>, then block everyone else. The status at the end of that label is not decoration: match on <code>web_bot_auth:</code> alone and you admit expired and failed signatures too.</p>
+
+  <p>Identity has its own trap. AWS&rsquo;s <a href="https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-bot-directory.html">bot directory</a> names AgentCore agents by Region, such as <code>aws_agentcore_us_east_1</code>. Allow that name and you have described a place, not your agent. The account label is the one that points to you.</p>
+
+  <h2>Charging at the Door</h2>
+
+  <p>Then comes the most novel answer to the question of terms. With <a href="https://aws.amazon.com/about-aws/whats-new/2026/06/aws-waf-ai-traffic-monetization/">AI traffic monetization</a>, WAF replies to a bot with HTTP <code>402</code>, a status code that waited decades for a use. The bot pays in stablecoin and tries again. A publisher no longer has to choose between blocking a crawler and feeding it for free.</p>
+
+  <p>The notes suggest connecting Stripe and trying it in test mode. That order does not work. A connected Stripe account has <a href="https://docs.aws.amazon.com/waf/latest/developerguide/waf-ai-traffic-monetization-getting-started.html">no test mode</a>. Experiment with your own wallet on a test network first. The feature is also limited to CloudFront, and it only reaches requests that earlier rules have not already blocked, which in Bot Control&rsquo;s default setup includes unsigned AI bots. You cannot charge a visitor you have already turned away.</p>
+
+  <h2>What Is Not Said</h2>
+
+  <p>The notes are silent on cost, and the timing makes that conspicuous. On <a href="https://aws.amazon.com/waf/pricing/">February 1, 2027</a>, AWS drops its charges per web ACL, per rule and per challenge in favour of $0.01 per hour for each protected resource and $0.60 per million requests. Requests inspected by the advanced groups, including both new security packs, cost a further $5.00 per million. That makes placement a budget decision: put cheap blocks first, and scope the expensive inspection to the paths that need it.</p>
+
+  <p>They are also silent on error. Every classification here except a signature is an estimate. Some bots will pass as people, and some people will be treated as bots. The talk&rsquo;s advice to list each kind of client and decide how to treat it is the best thing in the notes, but a table of intentions is not a table of outcomes. Run each rule in Count mode and read what it would have done.</p>
+
+  <h2>What the Change Amounts To</h2>
+
+  <p>A web application firewall used to be something you could turn on and mostly forget. The one described here cannot be. Admitting some machines, refusing others and charging a third group is <strong>policy</strong>, and AWS supplies the means of enforcing it, not the policy itself. Someone still has to decide which crawlers are welcome, what an agent may do, and what a page is worth.</p>
+
+  <p>The session promised things operators did not know WAF could do. The larger surprise is what it now asks of them.</p>
+
+  <hr>
+
+  <p style="font-size:12px; color:var(--muted);">Claims checked against AWS documentation, the MCP specification and HUMAN&rsquo;s release as of December 26, 2026. Nothing was deployed or tested against live traffic. Session listed as NET303-R in the <a href="https://catalog.awsevents.com/widget/awsevents/reinvent2026/1789762152480001slwV" style="color:var(--muted);">re:Invent 2026 catalog</a>.</p>
+
+</article>
+
+<footer>
+  <a href="index.html">← ops://cheatsheets</a>, use responsibly and legally
+</footer>
+
+</body>
+</html>
